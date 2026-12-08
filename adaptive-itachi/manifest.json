@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Experimental system appearance switching and local drawer styling for Uchiha Christmas themes.",
+  "description": "Experimental v0.2: appearance switching and scoped channel wallpaper / server rail styling.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "9de9e10dba1ca10b149e45c193e418a526d98c2efa7dbb83e4232210a68fbeea"
+  "hash": "0d8a06f52c8f9346ca8a71e9b9aea1919360735c0c7099943a5e7e5f66010de4"
 }

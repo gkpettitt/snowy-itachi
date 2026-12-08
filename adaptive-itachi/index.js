@@ -10,8 +10,28 @@
   const undo = [], wrappers = new WeakMap(), found = new Set();
   let running = false, status = 'Not started', panelHits = 0, railHits = 0, switched = '', timer;
   let mode = 'dark';
-  const palette = () => mode === 'light'
-    ? { rail:'#BCCFDF', tint:'rgba(230,239,245,0.82)', base:'#E6EFF5' }
+  const listeners = new Set();
+  const Scope = React.createContext(null);
+  const surfaceWrappers = new WeakMap();
+  const primitiveWrappers = new Map();
+  const surfaceTypes = new Set([View, RN.Animated?.View, RN.ScrollView, RN.FlatList, RN.SectionList, 'RCTView', 'View'].filter(Boolean));
+  const listNames = new Set(['FlashList','RecyclerListView','VirtualizedList','FlatList','SectionList','ScrollView']);
+  let surfaceHits=0, imageLoads=0, imageErrors=0, skipIntercept=0;
+  function element(type, props, ...children) {
+    skipIntercept++;
+    try { return React.createElement(type, props, ...children); }
+    finally { skipIntercept--; }
+  }
+  function useMode() {
+    const [current, setCurrent] = React.useState(mode);
+    React.useEffect(() => {
+      listeners.add(setCurrent); setCurrent(mode);
+      return () => listeners.delete(setCurrent);
+    }, []);
+    return current;
+  }
+  const palette = (scheme=mode) => scheme === 'light'
+    ? { rail:'#BCCFDF', tint:'rgba(230,239,245,0.75)', base:'#E6EFF5' }
     : { rail:'#110E16', tint:'rgba(29,22,32,0.64)', base:'#2D222D' };
   const fill = {position:'absolute',top:0,right:0,bottom:0,left:0};
   function nameOf(t) {
@@ -26,7 +46,8 @@
   function sync(scheme) {
     if (!running) return;
     try {
-      mode = (scheme || Appearance?.getColorScheme?.()) === 'light' ? 'light' : 'dark';
+      const nextMode = (scheme || Appearance?.getColorScheme?.()) === 'light' ? 'light' : 'dark';
+      if(nextMode!==mode){mode=nextMode;for(const notify of listeners) notify(mode);}
       const installed = allThemes();
       const current = installed.find(t=>t.selected);
       if (!current || !family(current)) { status='Select an Uchiha Christmas theme first.'; return; }
@@ -57,66 +78,86 @@
     const rgb=/^rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)$/.exec(c);
     return !!rgb && (rgb[4]===undefined||Number(rgb[4])>.8) && Math.max(+rgb[1],+rgb[2],+rgb[3])-Math.min(+rgb[1],+rgb[2],+rgb[3])<=14;
   }
-  // Only process existing view containers inside the identified drawer render tree.
-  // Leave row highlights, icons, text, images and event handlers alone.
-  function clearSurfaces(el, depth) {
-    if (!React.isValidElement(el)||depth<0) return el;
-    const props=el.props||{}, s=flat(props.style), changes={};
-    const structural = s.flex===1 || s.flexGrow===1 || s.height==='100%' || s.position==='absolute';
-    if (viewLike(el) && structural && neutral(s.backgroundColor)) changes.style=[props.style,{backgroundColor:'transparent'}];
-    if (props.children && typeof props.children!=='function') {
-      const next=React.Children.map(props.children,c=>clearSurfaces(c,depth-1));
-      if(next!==null && next!==undefined) changes.children=next;
+  // Keep the original component mounted normally. A context scopes style changes
+  // to its descendants, including views created in later child renders.
+  function listLike(t) {
+    for(let i=0;t&&i<4;i++,t=t.type||t.render) {
+      if(listNames.has(t.name)||listNames.has(t.displayName)) return true;
     }
-    return Object.keys(changes).length?React.cloneElement(el,changes):el;
+    return false;
   }
-  function decorate(el,kind,depth=0) {
-    if(!running||!React.isValidElement(el)||depth>3) return el;
-    const p=el.props||{};
-    if (!viewLike(el)) {
-      if (React.isValidElement(p.children)) {
-        const child=decorate(p.children,kind,depth+1);
-        if(child!==p.children) return React.cloneElement(el,{},child);
+  function isSurface(t) { return surfaceTypes.has(t)||listLike(t); }
+  function neutralStyle(style, isList=false) {
+    const s=flat(style);
+    const structural=isList||s.flex===1||s.flexGrow===1||s.height==='100%'||s.width==='100%'||
+      (s.position==='absolute'&&s.top!==undefined&&s.bottom!==undefined)||
+      (s.minHeight==='100%');
+    return structural&&neutral(s.backgroundColor);
+  }
+  function surfaceFor(type) {
+    const cache=typeof type==='string'?primitiveWrappers:surfaceWrappers;
+    if(cache.has(type)) return cache.get(type);
+    const Wrapped=React.forwardRef(function ItachiScopedSurface(props,ref){
+      const scope=React.useContext(Scope);
+      const next={...props};
+      if(ref!=null) next.ref=ref;
+      if(running&&scope) {
+        const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
+        if(neutralStyle(props.style,isList)) {
+          next.style=[props.style,{backgroundColor:'transparent'}]; surfaceHits++;
+        }
+        if(isList&&neutralStyle(props.contentContainerStyle,true)) {
+          next.contentContainerStyle=[props.contentContainerStyle,{backgroundColor:'transparent'}]; surfaceHits++;
+        }
       }
-      return el;
-    }
-    if(kind==='rail') {
-      railHits++;
-      return React.cloneElement(el,{style:[p.style,{backgroundColor:palette().rail}]});
-    }
-    // The image is a non-interactive first child so it does not intercept gestures.
-    panelHits++;
-    const children=React.Children.map(p.children,c=>clearSurfaces(c,4));
-    return React.cloneElement(el,{style:[p.style,{backgroundColor:palette().base,overflow:'hidden'}]},
-      React.createElement(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
-        React.createElement(Image,{source:{uri:WALLPAPER},resizeMode:'cover',style:fill}),
-        React.createElement(View,{style:[fill,{backgroundColor:palette().tint}]})),children);
+      return element(type,next);
+    });
+    cache.set(type,Wrapped); return Wrapped;
   }
-  function renderSafely(result,kind){try{return decorate(result,kind);}catch(e){logger.warn('Drawer styling skipped: '+String(e));return result;}}
   function wrapperFor(type,name) {
     if(wrappers.has(type)) return wrappers.get(type);
     const kind=railNames.has(name)?'rail':'channel';
-    let result;
-    if (typeof type==='function' && !type.prototype?.isReactComponent) {
-      result=function ItachiDrawer(props){return renderSafely(type(props),kind);};
-    } else if (type && typeof type==='object' && typeof type.render==='function' && React.forwardRef) {
-      result=React.forwardRef(function ItachiDrawerRef(props,ref){return renderSafely(type.render(props,ref),kind);});
-    } else if(type && typeof type==='object' && type.type && React.memo) {
-      const wrapped=wrapperFor(type.type,name);
-      if(wrapped!==type.type) result=React.memo(wrapped,type.compare||undefined);
-    }
-    result=result||type;
-    wrappers.set(type,result);
-    return result;
+    const Wrapped=React.forwardRef(function ItachiDrawerBoundary(props,ref){
+      const parent=React.useContext(Scope);
+      const currentMode=useMode();
+      const next={...props}; if(ref!=null) next.ref=ref;
+      const original=element(type,next);
+      if(!running||parent) return original;
+      const pal=palette(currentMode);
+      if(kind==='rail') {
+        railHits++;
+        // HomePanelContent/GuildsBar own their width; do not force a new width.
+        return element(Scope.Provider,{value:'rail'},
+          element(View,{style:{flex:1,backgroundColor:pal.rail}},original));
+      }
+      panelHits++;
+      return element(Scope.Provider,{value:'channel'},
+        element(View,{style:{flex:1,minHeight:0,backgroundColor:pal.base,overflow:'hidden'}},
+          element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
+            element(Image,{source:{uri:WALLPAPER},resizeMode:'cover',style:fill,
+              onLoad:()=>{imageLoads++;},onError:()=>{imageErrors++;}}),
+            element(View,{style:[fill,{backgroundColor:pal.tint}]})),
+          original));
+    });
+    wrappers.set(type,Wrapped); return Wrapped;
   }
   function intercept(args,ret) {
-    if(!running||!ret||!ret.type) return;
+    if(!running||skipIntercept||!ret||!ret.type) return;
     try {
-      const name=nameOf(ret.type);
-      if(!name) return;
-      found.add(name);
-      const wrapped=wrapperFor(ret.type,name);
-      if(wrapped!==ret.type) return {...ret,type:wrapped};
+      const type=ret.type;
+      const name=nameOf(type);
+      if(name) {
+        found.add(name);
+        return {...ret,type:wrapperFor(type,name)};
+      }
+      // Only intercept explicit opaque structural styles; the context check
+      // leaves all non-drawer appearances unchanged.
+      if(isSurface(type)) {
+        const p=ret.props||{};
+        const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
+        if(neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+          return {...ret,type:surfaceFor(type)};
+      }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
   }
   function onLoad() {
@@ -140,9 +181,10 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.1'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.2'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
-      line('If the counts stay at zero after opening your channel drawer, this Discord build uses a different component name.'),
+      line('Cleared drawer surfaces: '+surfaceHits+' • Image loads: '+imageLoads+' • Image errors: '+imageErrors),
+      line('Open the channel drawer before refreshing. A loaded image may still be covered by a native surface.'),
       React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();setTick(tick+1);}}),
       line('Disable the plugin and restart Discord to undo the drawer hooks.'));
   }

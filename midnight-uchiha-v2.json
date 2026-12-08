@@ -1,0 +1,265 @@
+{
+  "name": "Midnight Uchiha Christmas • Sidebar Edition",
+  "description": "Midnight plum, cranberry red, warm gold and snowy Itachi wallpaper. Separate coordinated server rail and channel drawer colors.",
+  "authors": [
+    {
+      "name": "Custom winter theme"
+    }
+  ],
+  "semanticColors": {
+    "BACKGROUND_PRIMARY": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "BACKGROUND_MOBILE_PRIMARY": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "BG_BASE_PRIMARY": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "BACKGROUND_BASE_LOWEST": [
+      "#110E16",
+      "#110E16",
+      "#110E16"
+    ],
+    "CHAT_BACKGROUND": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "BACKGROUND_FLOATING": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "CARD_PRIMARY_BG": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "BACKGROUND_SECONDARY": [
+      "#2D222D",
+      "#2D222D",
+      "#2D222D"
+    ],
+    "BACKGROUND_MOBILE_SECONDARY": [
+      "#2D222D",
+      "#2D222D",
+      "#2D222D"
+    ],
+    "BACKGROUND_SECONDARY_ALT": [
+      "#2D222D",
+      "#2D222D",
+      "#2D222D"
+    ],
+    "BG_BASE_SECONDARY": [
+      "#2D222D",
+      "#2D222D",
+      "#2D222D"
+    ],
+    "BACKGROUND_BASE_LOWER": [
+      "#2D222D",
+      "#2D222D",
+      "#2D222D"
+    ],
+    "BACKGROUND_NESTED_FLOATING": [
+      "#241F29",
+      "#241F29",
+      "#241F29"
+    ],
+    "CHANNELTEXTAREA_BACKGROUND": [
+      "#241F29",
+      "#241F29",
+      "#241F29"
+    ],
+    "INPUT_BACKGROUND": [
+      "#241F29",
+      "#241F29",
+      "#241F29"
+    ],
+    "REDESIGN_CHAT_INPUT_BACKGROUND": [
+      "#241F29",
+      "#241F29",
+      "#241F29"
+    ],
+    "KEYBOARD": [
+      "#241F29",
+      "#241F29",
+      "#241F29"
+    ],
+    "BACKGROUND_TERTIARY": [
+      "#110E16",
+      "#110E16",
+      "#110E16"
+    ],
+    "BG_BASE_TERTIARY": [
+      "#110E16",
+      "#110E16",
+      "#110E16"
+    ],
+    "BACKGROUND_BASE_LOW": [
+      "#18151D",
+      "#18151D",
+      "#18151D"
+    ],
+    "BACKGROUND_MODIFIER_ACCENT": [
+      "#382B39",
+      "#382B39",
+      "#382B39"
+    ],
+    "BACKGROUND_MODIFIER_HOVER": [
+      "#382B39",
+      "#382B39",
+      "#382B39"
+    ],
+    "BACKGROUND_MODIFIER_SELECTED": [
+      "#382B39",
+      "#382B39",
+      "#382B39"
+    ],
+    "BACKGROUND_MODIFIER_ACTIVE": [
+      "#382B39",
+      "#382B39",
+      "#382B39"
+    ],
+    "CARD_SECONDARY_BG": [
+      "#382B39",
+      "#382B39",
+      "#382B39"
+    ],
+    "REDESIGN_BUTTON_SECONDARY_BACKGROUND": [
+      "#382B39",
+      "#382B39",
+      "#382B39"
+    ],
+    "TEXT_NORMAL": [
+      "#F7EDE8",
+      "#F7EDE8",
+      "#F7EDE8"
+    ],
+    "TEXT_DEFAULT": [
+      "#F7EDE8",
+      "#F7EDE8",
+      "#F7EDE8"
+    ],
+    "TEXT_PRIMARY": [
+      "#F7EDE8",
+      "#F7EDE8",
+      "#F7EDE8"
+    ],
+    "HEADER_PRIMARY": [
+      "#F7EDE8",
+      "#F7EDE8",
+      "#F7EDE8"
+    ],
+    "INTERACTIVE_ACTIVE": [
+      "#F7EDE8",
+      "#F7EDE8",
+      "#F7EDE8"
+    ],
+    "REDESIGN_CHANNEL_NAME_TEXT": [
+      "#F7EDE8",
+      "#F7EDE8",
+      "#F7EDE8"
+    ],
+    "TEXT_MUTED": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "TEXT_SECONDARY": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "HEADER_SECONDARY": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "INTERACTIVE_NORMAL": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "INTERACTIVE_MUTED": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "CHANNELS_DEFAULT": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "CHANNEL_ICON": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "REDESIGN_CHANNEL_CATEGORY_NAME_TEXT": [
+      "#C2B1BD",
+      "#C2B1BD",
+      "#C2B1BD"
+    ],
+    "TEXT_LINK": [
+      "#D96A79",
+      "#D96A79",
+      "#D96A79"
+    ],
+    "BACKGROUND_ACCENT": [
+      "#D96A79",
+      "#D96A79",
+      "#D96A79"
+    ],
+    "INTERACTIVE_HOVER": [
+      "#D96A79",
+      "#D96A79",
+      "#D96A79"
+    ],
+    "REDESIGN_BUTTON_PRIMARY_PRESSED_BACKGROUND": [
+      "#D96A79",
+      "#D96A79",
+      "#D96A79"
+    ],
+    "TEXT_WARNING": [
+      "#E5BE83",
+      "#E5BE83",
+      "#E5BE83"
+    ]
+  },
+  "rawColors": {
+    "BRAND_260": "#E8C0C4",
+    "BRAND_300": "#C8727C",
+    "BRAND_360": "#B44B5A",
+    "BRAND_400": "#D96A79",
+    "BRAND_500": "#A73E50",
+    "BRAND_560": "#903244",
+    "BRAND_600": "#792A39",
+    "PRIMARY_100": "#F7EDE8",
+    "PRIMARY_200": "#F7EDE8",
+    "PRIMARY_300": "#C2B1BD",
+    "PRIMARY_360": "#C2B1BD",
+    "PRIMARY_400": "#A99AA9",
+    "PRIMARY_500": "#796B7C",
+    "PRIMARY_600": "#382B39",
+    "PRIMARY_630": "#382B39",
+    "PRIMARY_660": "#2D222D",
+    "PRIMARY_700": "#2D222D",
+    "PRIMARY_730": "#110E16",
+    "PRIMARY_800": "#110E16",
+    "WHITE_500": "#FFFFFF"
+  },
+  "spec": 2,
+  "background": {
+    "blur": 0,
+    "url": "https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/file_0000000034088212896ee14868e6e50e.png",
+    "alpha": 0.6,
+    "color": "#18151D"
+  }
+}

@@ -1,0 +1,406 @@
+{
+  "name": "Uchiha Christmas - Day and Night",
+  "description": "Two palettes in one theme. Select Light or Dark in Revenge options. Winter Itachi chat wallpaper.",
+  "authors": [
+    {
+      "name": "Custom winter theme"
+    }
+  ],
+  "semanticColors": {
+    "BACKGROUND_PRIMARY": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_MOBILE_PRIMARY": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "BG_BASE_PRIMARY": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_BASE_LOWEST": [
+      "#110E16",
+      "#BCCFDF"
+    ],
+    "CHAT_BACKGROUND": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_FLOATING": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "CARD_PRIMARY_BG": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_SECONDARY": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_MOBILE_SECONDARY": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_SECONDARY_ALT": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BG_BASE_SECONDARY": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_BASE_LOWER": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_NESTED_FLOATING": [
+      "#241F29",
+      "#E6EFF5"
+    ],
+    "CHANNELTEXTAREA_BACKGROUND": [
+      "#241F29",
+      "#E6EFF5"
+    ],
+    "INPUT_BACKGROUND": [
+      "#241F29",
+      "#E6EFF5"
+    ],
+    "REDESIGN_CHAT_INPUT_BACKGROUND": [
+      "#241F29",
+      "#E6EFF5"
+    ],
+    "KEYBOARD": [
+      "#241F29",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_TERTIARY": [
+      "#110E16",
+      "#BCCFDF"
+    ],
+    "BG_BASE_TERTIARY": [
+      "#110E16",
+      "#BCCFDF"
+    ],
+    "BACKGROUND_BASE_LOW": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_MODIFIER_ACCENT": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MODIFIER_HOVER": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MODIFIER_SELECTED": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MODIFIER_ACTIVE": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "CARD_SECONDARY_BG": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "REDESIGN_BUTTON_SECONDARY_BACKGROUND": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "TEXT_NORMAL": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "TEXT_DEFAULT": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "TEXT_PRIMARY": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "HEADER_PRIMARY": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "INTERACTIVE_ACTIVE": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "REDESIGN_CHANNEL_NAME_TEXT": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "TEXT_MUTED": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "TEXT_SECONDARY": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "HEADER_SECONDARY": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "INTERACTIVE_NORMAL": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "INTERACTIVE_MUTED": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "CHANNELS_DEFAULT": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "CHANNEL_ICON": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "REDESIGN_CHANNEL_CATEGORY_NAME_TEXT": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "TEXT_LINK": [
+      "#D96A79",
+      "#9B303E"
+    ],
+    "BACKGROUND_ACCENT": [
+      "#D96A79",
+      "#9B303E"
+    ],
+    "INTERACTIVE_HOVER": [
+      "#D96A79",
+      "#9B303E"
+    ],
+    "REDESIGN_BUTTON_PRIMARY_PRESSED_BACKGROUND": [
+      "#D96A79",
+      "#9B303E"
+    ],
+    "TEXT_WARNING": [
+      "#E5BE83",
+      "#A17B42"
+    ],
+    "PANEL_BG": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "CHANNEL_BACKGROUND_DEFAULT": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "STANDALONE_CHANNEL_CONTENT_BACKGROUND": [
+      "#18151D",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_SURFACE_HIGH": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_SURFACE_HIGHEST": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "MOBILE_ACTIONSHEET_BACKGROUND": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BG_SURFACE_RAISED": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BG_SURFACE_OVERLAY": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BG_SURFACE_OVERLAY_TMP": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "CARD_BACKGROUND_DEFAULT": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "CARD_SECONDARY_BACKGROUND_DEFAULT": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "EMBED_BACKGROUND": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "EMBED_BACKGROUND_ALTERNATE": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "MOBILE_EMBED_BACKGROUND_DEFAULT": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "MOBILE_THREAD_EMBED_BACKGROUND": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "TABLEROW_BACKGROUND_DEFAULT": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_MOD_SUBTLE": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MOD_NORMAL": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MOD_STRONG": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MOD_MUTED": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "MESSAGE_BACKGROUND_HOVER": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "CONTROL_SECONDARY_BACKGROUND_DEFAULT": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "MOBILE_LEGACY_BUTTON_SECONDARY_BACKGROUND_DEFAULT": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "CARD_SECONDARY_BACKGROUND_ACTIVE": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "CARD_SECONDARY_PRESSED_BG": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "CARD_PRIMARY_PRESSED_BG": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "REACTION_BACKGROUND_DEFAULT": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "TABLEROW_BACKGROUND_PRESSED": [
+      "#382B39",
+      "#D4E2EC"
+    ],
+    "TEXT_STRONG": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "MOBILE_TEXT_HEADING_PRIMARY": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "INTERACTIVE_TEXT_ACTIVE": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "INTERACTIVE_ICON_ACTIVE": [
+      "#F7EDE8",
+      "#302931"
+    ],
+    "TEXT_SUBTLE": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "INTERACTIVE_TEXT_DEFAULT": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "ICON_DEFAULT": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "INPUT_PLACEHOLDER_TEXT_DEFAULT": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "REDESIGN_CHANNEL_NAME_MUTED_TEXT": [
+      "#C2B1BD",
+      "#605662"
+    ],
+    "INTERACTIVE_TEXT_HOVER": [
+      "#D96A79",
+      "#9B303E"
+    ],
+    "INTERACTIVE_ICON_HOVER": [
+      "#D96A79",
+      "#9B303E"
+    ],
+    "BORDER_FAINT": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "BORDER_STRONG": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "BORDER_SUBTLE": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "BORDER_MUTED": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "CARD_BORDER_DEFAULT": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "REACTION_BORDER_DEFAULT": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "MOBILE_LEGACY_BUTTON_SECONDARY_BORDER_DEFAULT": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "STANDALONE_CHANNEL_HEADER_BORDER": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "THREAD_CHANNEL_SPINE": [
+      "#493B4C",
+      "#B4C6D4"
+    ],
+    "MOBILE_KEYBOARD_PANEL_BACKGROUND": [
+      "#2D222D",
+      "#E6EFF5"
+    ],
+    "MOBILE_KEYBOARD_GAP_BACKGROUND": [
+      "#2D222D",
+      "#E6EFF5"
+    ]
+  },
+  "rawColors": {
+    "BRAND_260": "#E8C0C4",
+    "BRAND_300": "#C8727C",
+    "BRAND_360": "#B44B5A",
+    "BRAND_400": "#D96A79",
+    "BRAND_500": "#A73E50",
+    "BRAND_560": "#903244",
+    "BRAND_600": "#792A39"
+  },
+  "spec": 2,
+  "background": {
+    "blur": 0,
+    "url": "https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/file_0000000034088212896ee14868e6e50e.png",
+    "alpha": 0.36
+  }
+}

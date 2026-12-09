@@ -7,6 +7,8 @@
   const WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/hashirama-madara-channels.png';
   const RAIL_WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/christmas-scroll-rail-narrow.png';
   const channelNames = new Set(['ChannelList','GuildChannelList','GuildChannels','GuildChannelsList','ChannelsList','ChannelListContainer','GuildChannelListContainer','GuildChannelListView','ChannelListScreen','GuildChannelListScreen','GuildChannelListConnected','GuildChannelsPanel']);
+  const headerNames=new Set(['GuildHeader','GuildChannelListHeader','ChannelListHeader','GuildHeaderContainer','GuildHeaderContent','GuildHeaderWithBanner']);
+  let headerHits=0,greenHits=0;
   const railNames = new Set(['GuildsBar','HomePanelContent','HomeDrawerPanelContent','GuildsBarContainer']);
   const undo = [], wrappers = new WeakMap(), found = new Set();
   let running = false, status = 'Not started', panelHits = 0, railHits = 0, switched = '', timer;
@@ -38,7 +40,7 @@
   const fill = {position:'absolute',top:0,right:0,bottom:0,left:0};
   function nameOf(t) {
     for (let i=0;t && i<5;i++) {
-      for (const n of [t.displayName,t.name]) if (channelNames.has(n)||railNames.has(n)) return n;
+      for (const n of [t.displayName,t.name]) if (channelNames.has(n)||railNames.has(n)||headerNames.has(n)) return n;
       t=t.type||t.render;
     }
     return '';
@@ -104,7 +106,9 @@
       const scope=React.useContext(Scope);
       const next={...props};
       if(ref!=null) next.ref=ref;
-      if(running&&scope) {
+      if(running&&scope==='header') {
+        if(neutral(flat(props.style).backgroundColor)){next.style=[props.style,{backgroundColor:'#194537'}];greenHits++;}
+      } else if(running&&scope) {
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
         if(neutralStyle(props.style,isList)) {
           next.style=[props.style,{backgroundColor:'transparent'}]; surfaceHits++;
@@ -119,13 +123,14 @@
   }
   function wrapperFor(type,name) {
     if(wrappers.has(type)) return wrappers.get(type);
-    const kind=railNames.has(name)?'rail':'channel';
+    const kind=headerNames.has(name)?'header':railNames.has(name)?'rail':'channel';
     const Wrapped=React.forwardRef(function ItachiDrawerBoundary(props,ref){
       const parent=React.useContext(Scope);
       const currentMode=useMode();
       const next={...props}; if(ref!=null) next.ref=ref;
       const original=element(type,next);
       if(!running) return original;
+      if(kind==='header'){headerHits++;return element(Scope.Provider,{value:'header'},original);}
       if(parent===kind){stats[kind].nested++;return original;}
       const pal=palette(currentMode);
       if(kind==='rail') railHits++; else panelHits++;
@@ -143,6 +148,16 @@
     });
     wrappers.set(type,Wrapped); return Wrapped;
   }
+  const headerTextCache=new Map();
+  function headerTextFor(type){
+    if(headerTextCache.has(type))return headerTextCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiHeaderText(props,ref){
+      const scope=React.useContext(Scope);const next={...props};if(ref!=null)next.ref=ref;
+      if(running&&scope==='header'&&greenHits>0)next.style=[props.style,{color:'#FFF4E0'}];
+      return element(type,next);
+    });
+    headerTextCache.set(type,Wrapped);return Wrapped;
+  }
   function intercept(args,ret) {
     if(!running||skipIntercept||!ret||!ret.type) return;
     try {
@@ -152,12 +167,13 @@
         found.add(name);
         return {...ret,type:wrapperFor(type,name)};
       }
+      if(type===Text||type==='RCTText'||type==='RCTVirtualText')return {...ret,type:headerTextFor(type)};
       // Only intercept explicit opaque structural styles; the context check
       // leaves all non-drawer appearances unchanged.
       if(isSurface(type)) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
-        if(neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+        if(neutral(flat(p.style).backgroundColor)||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
           return {...ret,type:surfaceFor(type)};
       }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
@@ -183,9 +199,9 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.8a'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.9c'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
-      line('Cleared drawer surfaces: '+surfaceHits),
+      line('Cleared drawer surfaces: '+surfaceHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits),
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),
       line('Open the channel drawer before refreshing. A loaded image may still be covered by a native surface.'),
       React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();setTick(tick+1);}}),

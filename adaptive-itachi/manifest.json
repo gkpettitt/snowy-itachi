@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Experimental v0.2: appearance switching and scoped channel wallpaper / server rail styling.",
+  "description": "Experimental v0.4: separate channel and scroll wallpapers, nested drawer fixes, adaptive appearance.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "0d8a06f52c8f9346ca8a71e9b9aea1919360735c0c7099943a5e7e5f66010de4"
+  "hash": "6ba357a57af11a88dba06068779dfb32a7a537288b8ccfbb8bb3a58fa74c3e4e"
 }

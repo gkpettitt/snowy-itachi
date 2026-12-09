@@ -4,7 +4,8 @@
   const React = metro.common.React;
   const RN = metro.common.ReactNative;
   const { View, Image, Text, ScrollView, Appearance, AppState, StyleSheet } = RN;
-  const WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/file_0000000034088212896ee14868e6e50e.png';
+  const WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/hashirama-madara-channels.png';
+  const RAIL_WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/christmas-scroll-rail.png';
   const channelNames = new Set(['ChannelList','GuildChannelList','GuildChannels','GuildChannelsList','ChannelsList','ChannelListContainer','GuildChannelListContainer','GuildChannelListView','ChannelListScreen','GuildChannelListScreen','GuildChannelListConnected','GuildChannelsPanel']);
   const railNames = new Set(['GuildsBar','HomePanelContent','HomeDrawerPanelContent','GuildsBarContainer']);
   const undo = [], wrappers = new WeakMap(), found = new Set();
@@ -16,7 +17,8 @@
   const primitiveWrappers = new Map();
   const surfaceTypes = new Set([View, RN.Animated?.View, RN.ScrollView, RN.FlatList, RN.SectionList, 'RCTView', 'View'].filter(Boolean));
   const listNames = new Set(['FlashList','RecyclerListView','VirtualizedList','FlatList','SectionList','ScrollView']);
-  let surfaceHits=0, imageLoads=0, imageErrors=0, skipIntercept=0;
+  let surfaceHits=0, skipIntercept=0;
+  const stats={channel:{loads:0,errors:0,layout:'not measured',nested:0},rail:{loads:0,errors:0,layout:'not measured',nested:0}};
   function element(type, props, ...children) {
     skipIntercept++;
     try { return React.createElement(type, props, ...children); }
@@ -31,8 +33,8 @@
     return current;
   }
   const palette = (scheme=mode) => scheme === 'light'
-    ? { rail:'#BCCFDF', tint:'rgba(230,239,245,0.75)', base:'#E6EFF5' }
-    : { rail:'#110E16', tint:'rgba(29,22,32,0.64)', base:'#2D222D' };
+    ? { rail:'#8C3036', railTint:'rgba(255,230,224,0.25)', tint:'rgba(244,238,245,0.58)', base:'#E6EFF5' }
+    : { rail:'#44151D', railTint:'rgba(20,9,15,0.23)', tint:'rgba(29,22,32,0.55)', base:'#2D222D' };
   const fill = {position:'absolute',top:0,right:0,bottom:0,left:0};
   function nameOf(t) {
     for (let i=0;t && i<5;i++) {
@@ -70,13 +72,14 @@
     return t===View || t===RN.Animated?.View || t==='RCTView' || t==='View';
   }
   function neutral(bg) {
+    if (typeof bg==='number') { const n=bg>>>0; if((n>>>24)<200)return false; bg='#'+(n&0xffffff).toString(16).padStart(6,'0'); }
     if (typeof bg!=='string') return false;
     const c=bg.toLowerCase().replace(/\s/g,'');
     if (['white','black','#fff','#000','#ffffff','#000000','#f7f7f7','#f2f2f2','#f0f0f0','#e6eff5','#fff9f0','#d4e2ec','#18151d','#241f29','#2d222d','#382b39','#bccfdf','#110e16'].includes(c)) return true;
-    const m=/^#([0-9a-f]{6})$/.exec(c);
-    if(m){const v=m[1].match(/../g).map(x=>parseInt(x,16));return Math.max(...v)-Math.min(...v)<=14;}
+    const m=/^#([0-9a-f]{6})(?:ff)?$/.exec(c);
+    if(m){const v=m[1].match(/../g).map(x=>parseInt(x,16));return Math.max(...v)-Math.min(...v)<=28;}
     const rgb=/^rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)$/.exec(c);
-    return !!rgb && (rgb[4]===undefined||Number(rgb[4])>.8) && Math.max(+rgb[1],+rgb[2],+rgb[3])-Math.min(+rgb[1],+rgb[2],+rgb[3])<=14;
+    return !!rgb && (rgb[4]===undefined||Number(rgb[4])>.8) && Math.max(+rgb[1],+rgb[2],+rgb[3])-Math.min(+rgb[1],+rgb[2],+rgb[3])<=28;
   }
   // Keep the original component mounted normally. A context scopes style changes
   // to its descendants, including views created in later child renders.
@@ -89,7 +92,7 @@
   function isSurface(t) { return surfaceTypes.has(t)||listLike(t); }
   function neutralStyle(style, isList=false) {
     const s=flat(style);
-    const structural=isList||s.flex===1||s.flexGrow===1||s.height==='100%'||s.width==='100%'||
+    const structural=isList||(typeof s.flex==='number'&&s.flex>0)||s.flexGrow===1||s.height==='100%'||s.width==='100%'||
       (s.position==='absolute'&&s.top!==undefined&&s.bottom!==undefined)||
       (s.minHeight==='100%');
     return structural&&neutral(s.backgroundColor);
@@ -122,21 +125,20 @@
       const currentMode=useMode();
       const next={...props}; if(ref!=null) next.ref=ref;
       const original=element(type,next);
-      if(!running||parent) return original;
+      if(!running) return original;
+      if(parent===kind){stats[kind].nested++;return original;}
       const pal=palette(currentMode);
-      if(kind==='rail') {
-        railHits++;
-        // HomePanelContent/GuildsBar own their width; do not force a new width.
-        return element(Scope.Provider,{value:'rail'},
-          element(View,{style:{flex:1,backgroundColor:pal.rail}},original));
-      }
-      panelHits++;
-      return element(Scope.Provider,{value:'channel'},
-        element(View,{style:{flex:1,minHeight:0,backgroundColor:pal.base,overflow:'hidden'}},
+      if(kind==='rail') railHits++; else panelHits++;
+      const rail=kind==='rail';
+      const info=stats[kind];
+      const uri=rail?RAIL_WALLPAPER:WALLPAPER;
+      return element(Scope.Provider,{value:kind},
+        element(View,{style:{flex:1,minHeight:0,backgroundColor:rail?pal.rail:pal.base,overflow:'hidden'},
+          onLayout:e=>{const l=e.nativeEvent.layout;info.layout=Math.round(l.width)+' x '+Math.round(l.height);}},
           element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
-            element(Image,{source:{uri:WALLPAPER},resizeMode:'cover',style:fill,
-              onLoad:()=>{imageLoads++;},onError:()=>{imageErrors++;}}),
-            element(View,{style:[fill,{backgroundColor:pal.tint}]})),
+            element(Image,{source:{uri},resizeMode:rail?'stretch':'cover',style:fill,
+              onLoad:()=>{info.loads++;},onError:e=>{info.errors++;logger.warn(kind+' image failed: '+String(e?.nativeEvent?.error||''));}}),
+            element(View,{style:[fill,{backgroundColor:rail?pal.railTint:pal.tint}]})),
           original));
     });
     wrappers.set(type,Wrapped); return Wrapped;
@@ -181,9 +183,10 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.2'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.4'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
-      line('Cleared drawer surfaces: '+surfaceHits+' • Image loads: '+imageLoads+' • Image errors: '+imageErrors),
+      line('Cleared drawer surfaces: '+surfaceHits),
+      ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),
       line('Open the channel drawer before refreshing. A loaded image may still be covered by a native surface.'),
       React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();setTick(tick+1);}}),
       line('Disable the plugin and restart Discord to undo the drawer hooks.'));

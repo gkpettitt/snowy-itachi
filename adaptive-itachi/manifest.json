@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Test A: rail artwork visibility; v0.5 drawer hooks unchanged.",
+  "description": "Test C: B plus rounded channel-panel top corners.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "03ea469c5665a934864eb1af271524c30cb564abc024d66d87bde9799855a216"
+  "hash": "c836197bb56053e986a50f96ef55a08e6d045fe4504e4a4c94c3cd75b92b14d4"
 }

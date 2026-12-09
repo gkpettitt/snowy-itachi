@@ -266,8 +266,28 @@
   const MarkerScope=React.createContext(null);
   const markerRowCache=new Map();
   const chromeSamples=new Set();
-  let markerRowCandidates=0, markerRegistrations=0;
+  let markerRowCandidates=0, markerRegistrations=0, nativeRowHits=0, orphanMarkers=0;
+  const rowSamples=new Set();
+  // Some ordinary channels use a native row with no press handler; the
+  // interaction lives in a separate component. Prefer the full-size native row
+  // rather than assuming a custom component forwards its style prop.
+  function nativeRowCandidate(t,p){
+    if(!viewLike({type:t})||unreadDotStyle(p)||!p?.children)return false;
+    const st=flat(p.style),h=st.height??st.minHeight;
+    if(st.position==='absolute'||st.height==='100%'||st.flexDirection==='column'||st.flexGrow>0)return false;
+    if(typeof h==='number'&&(h<24||h>80))return false;
+    const wide=st.width==='100%'||st.alignSelf==='stretch'||(typeof st.width==='number'&&st.width>=150);
+    const rowHeight=typeof h==='number'&&h>=24&&h<=80;
+    const horizontal=st.flexDirection==='row';
+    const interactive=!!(p.onPress||p.onLongPress||p.accessibilityRole==='button');
+    // Do not decorate broad list containers or nested icon/label fragments.
+    if(typeof st.width==='number'&&st.width<150)return false;
+    return (rowHeight&&(wide||horizontal||interactive))||
+      (horizontal&&wide&&st.flex!==1)||
+      ((rowHeight||horizontal)&&rowMarker(p));
+  }
   function rowCandidate(t,p){
+    if(nativeRowCandidate(t,p))return true;
     if(!rowSurface(t)||listLike(t)||unreadDotStyle(p))return false;
     const st=flat(p.style),h=st.height??st.minHeight;
     if(st.position==='absolute'||st.flex===1||st.height==='100%'||typeof h==='number'&&(h<24||h>90))return false;
@@ -279,15 +299,21 @@
     const Wrapped=React.forwardRef(function ItachiMarkerRow(props,ref){
       const scope=React.useContext(Scope),header=React.useContext(HeaderScope),parent=React.useContext(MarkerScope);
       const [count,setCount]=React.useState(0);
+      const native=nativeRowCandidate(type,props);
       const register=React.useCallback(()=>{setCount(n=>n+1);return ()=>setCount(n=>Math.max(0,n-1));},[]);
+      const registration=React.useMemo(()=>({register,native}),[register,native]);
       const next={...props};if(ref!=null)next.ref=ref;
-      if(!running||!flags.rowGlow||scope!=='channel'||header||parent)return element(type,next);
+      if(!running||!flags.rowGlow||scope!=='channel'||header)return element(type,next);
+      // An inner native row can take over from a custom wrapper whose style
+      // may be ignored. Keep the outer native row when already identified.
+      if(parent&&(!native||parent.native))return element(type,next);
       markerRowCandidates++;
+      if(rowSamples.size<24){const st=flat(props.style);rowSamples.add((namesOf(type).join('/')||'unnamed')+' '+(native?'native':'custom')+' h:'+String(st.height??st.minHeight??'auto')+' w:'+String(st.width??'auto'));}
       if(count>0||explicitUnread(props)||rowMarker(props)){
         const delta=rowGlowStyle();
-        next.style=typeof props.style==='function'?state=>[props.style(state),delta]:[props.style,delta];rowGlowHits++;
+        next.style=typeof props.style==='function'?state=>[props.style(state),delta]:[props.style,delta];rowGlowHits++;if(native)nativeRowHits++;
       }
-      return element(MarkerScope.Provider,{value:register},element(type,next));
+      return element(MarkerScope.Provider,{value:registration},element(type,next));
     });markerRowCache.set(type,Wrapped);return Wrapped;
   }
   function observeChrome(t,p){
@@ -378,7 +404,8 @@
       const registerMarker=React.useContext(MarkerScope);
       const actualMarker=running&&flags.rowGlow&&scope==='channel'&&!inHeader&&unreadDotStyle(props);
       React.useEffect(()=>{
-        if(actualMarker&&registerMarker){markerRegistrations++;return registerMarker();}
+        if(actualMarker&&registerMarker?.register){markerRegistrations++;return registerMarker.register();}
+        if(actualMarker&&!registerMarker)orphanMarkers++;
       },[actualMarker,registerMarker]);
       const next={...props};
       if(ref!=null) next.ref=ref;
@@ -474,7 +501,7 @@
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
   }
   function saveDiagnostic(){
-    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits||chatGreenHits||markerRowCandidates||chromeSamples.size||composerInkHits)config.lastVisualTest={version:"1.7",composerInkHits,panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits,topHits,bottomHits,navHits,rowGlowHits,markerRowCandidates,markerRegistrations,chrome:[...chromeSamples]};}catch{}
+    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits||chatGreenHits||markerRowCandidates||chromeSamples.size||composerInkHits)config.lastVisualTest={version:"1.8",nativeRowHits,orphanMarkers,rowSamples:[...rowSamples],composerInkHits,panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits,topHits,bottomHits,navHits,rowGlowHits,markerRowCandidates,markerRegistrations,chrome:[...chromeSamples]};}catch{}
   }
   function onLoad() {
     running=true;
@@ -497,7 +524,7 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.7 — white composer text'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.8 — native unread rows'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
@@ -505,6 +532,8 @@
       line('Blue unread markers styled: '+dotHits+' • Unread row highlights: '+rowGlowHits+' • Chat green surfaces: '+chatGreenHits+' • Top: '+topHits+' • Bottom: '+bottomHits+' • Nav token: '+navHits),
       line('Message editors styled white: '+composerInkHits),
       line('Marker row candidates: '+markerRowCandidates+' • Marker registrations: '+markerRegistrations),
+      line('Native rows highlighted: '+nativeRowHits+' • Unlinked dots: '+orphanMarkers),
+      line('Row layout samples (no channel names): '+([...rowSamples].join(' | ')||'none yet')),
       line('Chat component samples: '+([...chromeSamples].join(' | ')||'none yet')),
       line('Last nonempty visual test (may be an earlier session): '+JSON.stringify(config.lastVisualTest||{})),
       line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),

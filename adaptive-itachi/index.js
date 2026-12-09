@@ -13,13 +13,13 @@
   let mode = 'dark';
   const listeners = new Set();
   const config=vendetta.plugin?.storage || {};
-  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true,blueDot:config.blueDot===true,rowGlow:config.rowGlow===true,chatGreen:config.chatGreen===true};
+  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true,blueDot:config.blueDot===true,rowGlow:config.rowGlow===true,chatGreen:config.chatGreen===true,navGreen:config.navGreen===true};
   const HeaderScope=React.createContext(false);
   const headers=new Set(['GuildHeader','GuildChannelListHeader','ChannelListHeader','GuildHeaderContainer','GuildHeaderContent','GuildHeaderWithBanner','ServerHeader','ServerHeaderContent','GuildChannelListHeaderContent']);
   const textNames=new Set(['Text','NativeText','ThemedText','LegacyText','DiscordText','RedesignText','BaseText','TextPrimitive','ChannelName','ChannelNameText','ChannelListItemText']);
   const candidates=new Set();
   let textHits=0,headerHits=0,greenHits=0,roundHits=0;
-  let dotHits=0, structuralHeaderHits=0, diagTimer, rowGlowHits=0, chatGreenHits=0;
+  let dotHits=0, structuralHeaderHits=0, diagTimer, rowGlowHits=0, chatGreenHits=0, topHits=0, bottomHits=0, navHits=0;
   const directHeaderCache=new Map();
   const textCache=new Map(),headerCache=new Map();
   function namesOf(t){const names=[];for(let i=0;t&&i<5;i++,t=t.type||t.render){if(typeof t==='string'){names.push(t);break;}for(const n of [t.displayName,t.name])if(typeof n==='string'&&n)names.push(n);}return names;}
@@ -58,8 +58,12 @@
       const scope=React.useContext(Scope),inHeader=React.useContext(HeaderScope);
       const next={...props};if(ref!=null)next.ref=ref;
       const style=flat(props.style), color=style.color;
-      if(running&&inHeader==='chat'&&flags.chatGreen&&chatGreenHits>0&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];if(type===RN.TextInput)next.placeholderTextColor='#D5E4D6';}
-      else if(running&&inHeader&&inHeader!=='chat'&&flags.green&&(inHeader==='styled'||greenHits>0)&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];}
+      if(running&&isChatScope(inHeader)&&flags.chatGreen){
+        // Only use ivory when this particular chrome surface was confirmed green.
+        const confirmed=inHeader==='chat-top-painted'||(inHeader==='chat-bottom'&&bottomHits>0)||inHeader==='chat-bottom-painted';
+        if(confirmed&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];if(typeof props.color==='string'&&neutral(props.color))next.color=ivoryColor;if(type===RN.TextInput)next.placeholderTextColor='#D5E4D6';}
+      }
+      else if(running&&inHeader&&!isChatScope(inHeader)&&flags.green&&(inHeader==='styled'||greenHits>0)&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];}
       else if(running&&scope==='channel'&&mode==='light'){
         const delta={};
         // Preserve explicitly colored badges/links. Only alter neutral label colors.
@@ -237,22 +241,54 @@
       return element(RowScope.Provider,{value:true},original);
     });rowCache.set(type,Wrapped);return Wrapped;
   }
-  function rowGlowStyle(){return {backgroundColor:mode==='light'?'rgba(57,155,255,0.11)':'rgba(76,185,255,0.13)',borderRadius:8};}
+  function rowGlowStyle(){return {backgroundColor:mode==='light'?'rgba(57,155,255,0.16)':'rgba(76,185,255,0.18)',borderRadius:8};}
+  function isChatScope(v){return typeof v==='string'&&v.startsWith('chat-');}
   function chatPart(t,p){
     const n=namesOf(t).join(' '),id=String(p?.testID||p?.nativeID||'');
-    if(/(?:Guild|Server|ChannelList|Drawer)/i.test(n+' '+id))return false;
-    return namesOf(t).some(v=>/^(?:ChatHeader|ChannelHeader|ChannelScreenHeader|MessageScreenHeader|ChatNavigationHeader|ChatInput|ChatInputBar|ChatInputContainer|ChatInputConnected|ChatInputToolbar|ChannelTextArea|ChannelTextAreaContainer|MessageComposer|MessageInput|MessageInputBar|MessageInputContainer)(?:View|Content|Container|Connected)?$/i.test(v))||/^(?:chat|channel|message)[-_ ]?(?:header|input|composer|text[-_ ]?area)(?:[-_ ]?(?:bar|container|view))?$/i.test(id);
+    if(/(?:Guild|Server|ChannelList|Drawer)/i.test(n+' '+id))return '';
+    if(namesOf(t).some(v=>/^(?:ChatHeader|ChannelHeader|ChannelScreenHeader|MessageScreenHeader|ChatNavigationHeader|ChannelChatHeader|ChannelHeaderBar|ChatHeaderBar)(?:View|Content|Container|Connected)?$/i.test(v))||/^(?:chat|channel|message)[-_ ]?header(?:[-_ ]?(?:bar|container|view))?$/i.test(id))return 'top';
+    if(namesOf(t).some(v=>/^(?:ChatInput|ChatInputBar|ChatInputContainer|ChatInputConnected|ChatInputToolbar|ChannelTextArea|ChannelTextAreaContainer|MessageComposer|MessageInput|MessageInputBar|MessageInputContainer)(?:View|Content|Container|Connected)?$/i.test(v))||/^(?:chat|channel|message)[-_ ]?(?:input|composer|text[-_ ]?area)(?:[-_ ]?(?:bar|container|view))?$/i.test(id))return 'bottom';
+    return '';
   }
-  function chatFor(type,direct){
-    const cacheKey=direct?'direct':'named';let cache=chatCache.get(type);if(!cache){cache={};chatCache.set(type,cache);}if(cache[cacheKey])return cache[cacheKey];
+  function chatTopShape(p){
+    const st=flat(p?.style); if(!neutral(st.backgroundColor)||st.flex===1||st.flexGrow>0||st.height==='100%'||st.position==='absolute')return false;
+    if(typeof st.height==='number'&&(st.height<30||st.height>115))return false;
+    let back=false,search=false,channel=false,count=0;
+    function walk(x,d){if(d<0||++count>80||x==null)return;if(Array.isArray(x)){for(const c of x)walk(c,d-1);return;}if(typeof x==='string'){if(/\b\d+\s+online\b/i.test(x))channel=true;return;}if(!React.isValidElement(x))return;
+      const q=x.props||{},n=namesOf(x.type).join(' '),id=String(q.testID||q.nativeID||''),label=typeof q.accessibilityLabel==='string'?q.accessibilityLabel:'';
+      const tag=n+' '+id+' '+label;
+      if(/(?:go.?back|back.?button|back.?icon|arrow.?left|navigate.?back|^back$)/i.test(tag.trim()))back=true;
+      if(/search/i.test(tag))search=true;
+      if(/channel.?name|channel.?title|channel.?header|online.?count/i.test(tag)||/\b\d+\s+online\b/i.test(label))channel=true;
+      if(!listLike(x.type))walk(q.children,d-1);
+    }walk(p.children,6);return back&&search&&channel;
+  }
+  function chatFor(type,part,direct){
+    const cacheKey=part+(direct?'direct':'named');let cache=chatCache.get(type);if(!cache){cache={};chatCache.set(type,cache);}if(cache[cacheKey])return cache[cacheKey];
     const Wrapped=React.forwardRef(function ItachiChatChrome(props,ref){
       const parent=React.useContext(HeaderScope),scope=React.useContext(Scope),next={...props};if(ref!=null)next.ref=ref;
-      if(!running||!flags.chatGreen||scope||parent)return element(type,next);
-      if(direct&&neutral(flat(props.style).backgroundColor)){next.style=[props.style,{backgroundColor:greenColor}];chatGreenHits++;}
-      return element(HeaderScope.Provider,{value:'chat'},element(type,next));
+      if(!running||!flags.chatGreen||scope||parent&&!isChatScope(parent))return element(type,next);
+      const painted=direct&&chatSurface(type,props);
+      if(painted){next.style=[props.style,{backgroundColor:greenColor}];chatGreenHits++;if(part==='top')topHits++;else bottomHits++;}
+      const value=painted?'chat-'+part+'-painted':parent||'chat-'+part;
+      return element(HeaderScope.Provider,{value},element(type,next));
     });cache[cacheKey]=Wrapped;return Wrapped;
   }
   function chatSurface(type,p){const st=flat(p.style);return !listLike(type)&&neutral(st.backgroundColor)&&st.position!=='absolute'&&st.height!=='100%'&&!(typeof st.height==='number'&&st.height>180);}
+  function rowSurface(t){return isSurface(t)||t===RN.Pressable||t===RN.TouchableOpacity||t===RN.TouchableHighlight||namesOf(t).some(n=>/^(?:Pressable|TouchableOpacity|TouchableHighlight|ChannelListRow|ChannelRow|ChannelListItem)$/.test(n));}
+  function installNavColor(){
+    // Only the dedicated Android navigation-bar token; never global background colors.
+    if(!flags.navGreen)return;
+    try{const tokens=metro.findByProps('SemanticColor','RawColor');const resolver=tokens?.default?.meta??tokens?.default?.internal;
+      if(!resolver||typeof resolver.resolveSemanticColor!=='function')return;
+      const keys=['ANDROID_NAVIGATION_BAR_BACKGROUND','MOBILE_NAVIGATION_BAR_BACKGROUND','NAVIGATION_BAR_BACKGROUND'];
+      undo.push(patcher.after('resolveSemanticColor',resolver,([theme,token],ret)=>{
+        if(!running||!flags.navGreen||!token)return;
+        const matched=keys.some(k=>tokens.SemanticColor?.[k]===token)||Object.getOwnPropertySymbols(token).some(sym=>keys.includes(token[sym]));
+        if(matched){navHits++;return greenColor;}
+      }));
+    }catch(e){logger.warn('Navigation strip token unavailable: '+String(e));}
+  }
   function surfaceFor(type) {
     const cache=typeof type==='string'?primitiveWrappers:surfaceWrappers;
     if(cache.has(type)) return cache.get(type);
@@ -264,12 +300,15 @@
       if(ref!=null) next.ref=ref;
       if(running&&scope==='channel'&&!inHeader&&flags.blueDot&&unreadDotStyle(props)) {
         next.style=[props.style,dotStyle(props)];dotHits++;
-      } else if(running&&inHeader==='chat'&&flags.chatGreen&&chatSurface(type,props)) {
+      } else if(running&&isChatScope(inHeader)&&flags.chatGreen&&chatSurface(type,props)) {
         next.style=[props.style,{backgroundColor:greenColor}];chatGreenHits++;
+        if(inHeader.startsWith('chat-top'))topHits++;else bottomHits++;
+        // Scope ivory text to descendants of the surface that actually changed.
+        return element(HeaderScope.Provider,{value:inHeader.startsWith('chat-top')?'chat-top-painted':'chat-bottom-painted'},element(type,next));
       } else if(running&&scope==='channel'&&!inHeader&&flags.rowGlow&&!listLike(type)&&!unreadDotStyle(props)&&
         (rowMarker(props)||(inUnread&&(props.onPress||props.onLongPress)&&flat(props.style).flexDirection==='row'))){
-        next.style=[props.style,rowGlowStyle()];rowGlowHits++;
-      } else if(running&&inHeader&&inHeader!=='chat'&&(flags.green||flags.round)&&neutral(flat(props.style).backgroundColor)) {
+        next.style=typeof props.style==='function'?state=>[props.style(state),rowGlowStyle()]:[props.style,rowGlowStyle()];rowGlowHits++;
+      } else if(running&&inHeader&&!isChatScope(inHeader)&&(flags.green||flags.round)&&neutral(flat(props.style).backgroundColor)) {
         const st=flat(props.style),delta={};
         if(flags.green){delta.backgroundColor=greenColor;greenHits++;}
         // Round only a large header surface or a positively identified header root;
@@ -327,7 +366,10 @@
         if(viewLike(ret)&&(headerID(p)||headerShape(p)))return {...ret,type:headerFor(type,true)};
         if(headerName(type)||headerID(p))return {...ret,type:headerFor(type)};
       }
-      if(flags.chatGreen&&!nameOf(type)&&chatPart(type,p))return {...ret,type:chatFor(type,viewLike(ret))};
+      if(flags.chatGreen&&!nameOf(type)){
+        const part=chatPart(type,p)||(viewLike(ret)&&chatTopShape(p)?'top':'');
+        if(part)return {...ret,type:chatFor(type,part,viewLike(ret))};
+      }
       if(flags.rowGlow&&namedRow(type)&&explicitUnread(p))return {...ret,type:rowFor(type)};
       if((flags.ink||flags.shadow||flags.green||flags.chatGreen)&&(isText(type)||(flags.chatGreen&&type===RN.TextInput)))return {...ret,type:typographyFor(type)};
       const name=nameOf(type);
@@ -337,7 +379,7 @@
       }
       // Only intercept explicit opaque structural styles; the context check
       // leaves all non-drawer appearances unchanged.
-      if(isSurface(type)) {
+      if(isSurface(type)||(flags.rowGlow&&rowSurface(type)&&rowMarker(p))) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
         if((flags.blueDot&&!isList&&unreadDotStyle(p))||(flags.rowGlow&&!isList&&(rowMarker(p)||((p.onPress||p.onLongPress)&&flat(p.style).flexDirection==='row')))||(flags.chatGreen&&chatSurface(type,p))||((flags.green||flags.round)&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
@@ -361,7 +403,7 @@
       const app=AppState?.addEventListener?.('change',s=>{if(s==='active')sync();});
       if(app) undo.push(()=>app.remove());
     }catch(e){logger.warn('Appearance listener unavailable: '+String(e));}
-    sync(); timer=setTimeout(()=>sync(),1500); diagTimer=setInterval(saveDiagnostic,5000);
+    installNavColor(); sync(); timer=setTimeout(()=>sync(),1500); diagTimer=setInterval(saveDiagnostic,5000);
   }
   function onUnload(){saveDiagnostic();running=false;clearTimeout(timer);clearInterval(diagTimer);for(const f of undo.splice(0).reverse()){try{f();}catch{}}}
   function Settings(){
@@ -369,12 +411,12 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.4 — icy unread rows and chat chrome'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.5 — contrast-safe chat chrome'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
-      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot'],['rowGlow','Faint blue unread channel highlight (experimental)'],['chatGreen','Evergreen chat header and composer (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
-      line('Blue unread markers styled: '+dotHits+' • Unread row highlights: '+rowGlowHits+' • Chat green surfaces: '+chatGreenHits),
+      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot'],['rowGlow','Faint blue unread channel highlight (experimental)'],['chatGreen','Evergreen chat header and composer (experimental)'],['navGreen','Evergreen Android bottom strip (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
+      line('Blue unread markers styled: '+dotHits+' • Unread row highlights: '+rowGlowHits+' • Chat green surfaces: '+chatGreenHits+' • Top: '+topHits+' • Bottom: '+bottomHits+' • Nav token: '+navHits),
       line('Last nonempty visual test (may be an earlier session): '+JSON.stringify(config.lastVisualTest||{})),
       line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),
       line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded header surfaces: '+roundHits+' • Structural header matches: '+structuralHeaderHits),

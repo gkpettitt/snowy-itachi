@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "v1.4: additional unread marker inset, optional unread channel highlight and evergreen chat chrome; preserves v1.3 server header.",
+  "description": "v1.5: contrast-safe evergreen chat bars, optional Android navigation strip, improved unread row detection.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "3cf964425b1040d324459f74b3f0f1597be08b4bb47084dc2e5dd25d58ac6c8c"
+  "hash": "4e0a58ca3bee47528e197a375ab23db83e364313dd40a5c4ac58051573b15379"
 }

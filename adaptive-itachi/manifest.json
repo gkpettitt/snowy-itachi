@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "v1.5: contrast-safe evergreen chat bars, optional Android navigation strip, improved unread row detection.",
+  "description": "v1.6: marker-linked unread row highlights; contrast-safe chat bars and expanded local diagnostics.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "4e0a58ca3bee47528e197a375ab23db83e364313dd40a5c4ac58051573b15379"
+  "hash": "f637a07ac797b4cf9df8bdab6574c1289adcad2b6e0a2e5134d56fb925e370a5"
 }

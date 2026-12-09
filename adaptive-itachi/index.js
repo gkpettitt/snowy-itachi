@@ -60,7 +60,7 @@
       const style=flat(props.style), color=style.color;
       if(running&&isChatScope(inHeader)&&flags.chatGreen){
         // Only use ivory when this particular chrome surface was confirmed green.
-        const confirmed=inHeader==='chat-top-painted'||(inHeader==='chat-bottom'&&bottomHits>0)||inHeader==='chat-bottom-painted';
+        const confirmed=inHeader==='chat-top-painted'||inHeader==='chat-bottom-painted';
         if(confirmed&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];if(typeof props.color==='string'&&neutral(props.color))next.color=ivoryColor;if(type===RN.TextInput)next.placeholderTextColor='#D5E4D6';}
       }
       else if(running&&inHeader&&!isChatScope(inHeader)&&flags.green&&(inHeader==='styled'||greenHits>0)&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];}
@@ -219,6 +219,40 @@
     return delta;
   }
   const RowScope=React.createContext(false);
+  const MarkerScope=React.createContext(null);
+  const markerRowCache=new Map();
+  const chromeSamples=new Set();
+  let markerRowCandidates=0, markerRegistrations=0;
+  function rowCandidate(t,p){
+    if(!rowSurface(t)||listLike(t)||unreadDotStyle(p))return false;
+    const st=flat(p.style),h=st.height??st.minHeight;
+    if(st.position==='absolute'||st.flex===1||st.height==='100%'||typeof h==='number'&&(h<24||h>90))return false;
+    if(namedRow(t))return true;
+    return !!(p.onPress||p.onLongPress||p.accessibilityRole==='button')&&(st.flexDirection==='row'||typeof h==='number'||typeof p.style==='function');
+  }
+  function markerRowFor(type){
+    if(markerRowCache.has(type))return markerRowCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiMarkerRow(props,ref){
+      const scope=React.useContext(Scope),header=React.useContext(HeaderScope),parent=React.useContext(MarkerScope);
+      const [count,setCount]=React.useState(0);
+      const register=React.useCallback(()=>{setCount(n=>n+1);return ()=>setCount(n=>Math.max(0,n-1));},[]);
+      const next={...props};if(ref!=null)next.ref=ref;
+      if(!running||!flags.rowGlow||scope!=='channel'||header||parent)return element(type,next);
+      markerRowCandidates++;
+      if(count>0||explicitUnread(props)||rowMarker(props)){
+        const delta=rowGlowStyle();
+        next.style=typeof props.style==='function'?state=>[props.style(state),delta]:[props.style,delta];rowGlowHits++;
+      }
+      return element(MarkerScope.Provider,{value:register},element(type,next));
+    });markerRowCache.set(type,Wrapped);return Wrapped;
+  }
+  function observeChrome(t,p){
+    if(chromeSamples.size>=48)return;
+    const ns=namesOf(t).filter(n=>/^[A-Za-z_$][\w$]{2,80}$/.test(n)&&/header|navigation|composer|chatinput|messageinput|textarea|safearea|inset/i.test(n));
+    if(!ns.length)return;
+    const st=flat(p?.style);
+    chromeSamples.add(ns.join('/')+' [style:'+Object.keys(st).filter(k=>/background|height|padding|radius/i.test(k)).slice(0,8).join(',')+'; bg:'+String(neutral(st.backgroundColor)?'neutral':st.backgroundColor==null?'none':'other')+']');
+  }
   const rowCache=new Map(), chatCache=new Map();
   function namedRow(t){return namesOf(t).some(n=>/^(?:Guild)?Channel(?:List)?(?:Row|Item|Cell)(?:Connected|Container|Content|View)?$/i.test(n));}
   function explicitUnread(p){return p?.unread===true||p?.isUnread===true||p?.hasUnread===true||p?.hasUnreadMessages===true;}
@@ -248,6 +282,7 @@
     if(/(?:Guild|Server|ChannelList|Drawer)/i.test(n+' '+id))return '';
     if(namesOf(t).some(v=>/^(?:ChatHeader|ChannelHeader|ChannelScreenHeader|MessageScreenHeader|ChatNavigationHeader|ChannelChatHeader|ChannelHeaderBar|ChatHeaderBar)(?:View|Content|Container|Connected)?$/i.test(v))||/^(?:chat|channel|message)[-_ ]?header(?:[-_ ]?(?:bar|container|view))?$/i.test(id))return 'top';
     if(namesOf(t).some(v=>/^(?:ChatInput|ChatInputBar|ChatInputContainer|ChatInputConnected|ChatInputToolbar|ChannelTextArea|ChannelTextAreaContainer|MessageComposer|MessageInput|MessageInputBar|MessageInputContainer)(?:View|Content|Container|Connected)?$/i.test(v))||/^(?:chat|channel|message)[-_ ]?(?:input|composer|text[-_ ]?area)(?:[-_ ]?(?:bar|container|view))?$/i.test(id))return 'bottom';
+    if(/^(?:chat|channel|message)[-_ ]?(?:input|composer|text[-_ ]?area)(?:[-_ ]?(?:bar|container|view))?$/i.test(id))return 'bottom';
     return '';
   }
   function chatTopShape(p){
@@ -296,6 +331,11 @@
       const scope=React.useContext(Scope);
       const inHeader=React.useContext(HeaderScope);
       const inUnread=React.useContext(RowScope);
+      const registerMarker=React.useContext(MarkerScope);
+      const actualMarker=running&&flags.rowGlow&&scope==='channel'&&!inHeader&&unreadDotStyle(props);
+      React.useEffect(()=>{
+        if(actualMarker&&registerMarker){markerRegistrations++;return registerMarker();}
+      },[actualMarker,registerMarker]);
       const next={...props};
       if(ref!=null) next.ref=ref;
       if(running&&scope==='channel'&&!inHeader&&flags.blueDot&&unreadDotStyle(props)) {
@@ -360,7 +400,7 @@
     try {
       const type=ret.type;
       const p=ret.props||{};
-      sample(type,p);
+      sample(type,p); observeChrome(type,p);
       if((flags.green||flags.round)&&!nameOf(type)){
         // Direct view is a safer place to recolor/round than a full drawer wrapper.
         if(viewLike(ret)&&(headerID(p)||headerShape(p)))return {...ret,type:headerFor(type,true)};
@@ -370,6 +410,7 @@
         const part=chatPart(type,p)||(viewLike(ret)&&chatTopShape(p)?'top':'');
         if(part)return {...ret,type:chatFor(type,part,viewLike(ret))};
       }
+      if(flags.rowGlow&&rowCandidate(type,p))return {...ret,type:markerRowFor(type)};
       if(flags.rowGlow&&namedRow(type)&&explicitUnread(p))return {...ret,type:rowFor(type)};
       if((flags.ink||flags.shadow||flags.green||flags.chatGreen)&&(isText(type)||(flags.chatGreen&&type===RN.TextInput)))return {...ret,type:typographyFor(type)};
       const name=nameOf(type);
@@ -382,13 +423,13 @@
       if(isSurface(type)||(flags.rowGlow&&rowSurface(type)&&rowMarker(p))) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
-        if((flags.blueDot&&!isList&&unreadDotStyle(p))||(flags.rowGlow&&!isList&&(rowMarker(p)||((p.onPress||p.onLongPress)&&flat(p.style).flexDirection==='row')))||(flags.chatGreen&&chatSurface(type,p))||((flags.green||flags.round)&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+        if(((flags.blueDot||flags.rowGlow)&&!isList&&unreadDotStyle(p))||(flags.rowGlow&&!isList&&(rowMarker(p)||((p.onPress||p.onLongPress)&&flat(p.style).flexDirection==='row')))||(flags.chatGreen&&chatSurface(type,p))||((flags.green||flags.round)&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
           return {...ret,type:surfaceFor(type)};
       }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
   }
   function saveDiagnostic(){
-    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits)config.lastVisualTest={panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits};}catch{}
+    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits||chatGreenHits||markerRowCandidates||chromeSamples.size)config.lastVisualTest={version:"1.6",panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits,topHits,bottomHits,navHits,rowGlowHits,markerRowCandidates,markerRegistrations,chrome:[...chromeSamples]};}catch{}
   }
   function onLoad() {
     running=true;
@@ -400,7 +441,7 @@
     try {
       const sub=Appearance?.addChangeListener?.(({colorScheme})=>sync(colorScheme));
       if(sub) undo.push(()=>sub.remove());
-      const app=AppState?.addEventListener?.('change',s=>{if(s==='active')sync();});
+      const app=AppState?.addEventListener?.('change',s=>{if(s==='active')sync();else saveDiagnostic();});
       if(app) undo.push(()=>app.remove());
     }catch(e){logger.warn('Appearance listener unavailable: '+String(e));}
     installNavColor(); sync(); timer=setTimeout(()=>sync(),1500); diagTimer=setInterval(saveDiagnostic,5000);
@@ -411,12 +452,14 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.5 — contrast-safe chat chrome'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.6 — marker-linked rows and chrome diagnostics'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
       ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot'],['rowGlow','Faint blue unread channel highlight (experimental)'],['chatGreen','Evergreen chat header and composer (experimental)'],['navGreen','Evergreen Android bottom strip (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
       line('Blue unread markers styled: '+dotHits+' • Unread row highlights: '+rowGlowHits+' • Chat green surfaces: '+chatGreenHits+' • Top: '+topHits+' • Bottom: '+bottomHits+' • Nav token: '+navHits),
+      line('Marker row candidates: '+markerRowCandidates+' • Marker registrations: '+markerRegistrations),
+      line('Chat component samples: '+([...chromeSamples].join(' | ')||'none yet')),
       line('Last nonempty visual test (may be an earlier session): '+JSON.stringify(config.lastVisualTest||{})),
       line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),
       line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded header surfaces: '+roundHits+' • Structural header matches: '+structuralHeaderHits),
@@ -424,7 +467,7 @@
 
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),
       line('Open the channel drawer before refreshing. A loaded image may still be covered by a native surface.'),
-      React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();setTick(tick+1);}}),
+      React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();saveDiagnostic();setTick(tick+1);}}),
       line('Disable the plugin and restart Discord to undo the drawer hooks.'));
   }
   return {onLoad,onUnload,settings:Settings};

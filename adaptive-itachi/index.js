@@ -5,7 +5,7 @@
   const RN = metro.common.ReactNative;
   const { View, Image, Text, ScrollView, Appearance, AppState, StyleSheet } = RN;
   const WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/hashirama-madara-channels.png';
-  const RAIL_WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/christmas-scroll-rail.png';
+  const RAIL_WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/christmas-scroll-rail-narrow.png';
   const channelNames = new Set(['ChannelList','GuildChannelList','GuildChannels','GuildChannelsList','ChannelsList','ChannelListContainer','GuildChannelListContainer','GuildChannelListView','ChannelListScreen','GuildChannelListScreen','GuildChannelListConnected','GuildChannelsPanel']);
   const railNames = new Set(['GuildsBar','HomePanelContent','HomeDrawerPanelContent','GuildsBarContainer']);
   const undo = [], wrappers = new WeakMap(), found = new Set();
@@ -33,8 +33,8 @@
     return current;
   }
   const palette = (scheme=mode) => scheme === 'light'
-    ? { rail:'#8C3036', railTint:'rgba(255,230,224,0.25)', tint:'rgba(244,238,245,0.58)', base:'#E6EFF5' }
-    : { rail:'#44151D', railTint:'rgba(20,9,15,0.23)', tint:'rgba(29,22,32,0.55)', base:'#2D222D' };
+    ? { rail:'#8C3036', railTint:'rgba(255,230,224,0.10)', tint:'rgba(250,245,242,0.74)', base:'#E6EFF5' }
+    : { rail:'#44151D', railTint:'rgba(20,9,15,0.15)', tint:'rgba(29,22,32,0.55)', base:'#2D222D' };
   const fill = {position:'absolute',top:0,right:0,bottom:0,left:0};
   function nameOf(t) {
     for (let i=0;t && i<5;i++) {
@@ -183,7 +183,7 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.4'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.5'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),

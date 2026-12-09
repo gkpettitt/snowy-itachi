@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "v1.6: marker-linked unread row highlights; contrast-safe chat bars and expanded local diagnostics.",
+  "description": "v1.7: white typed message text in evergreen composer; preserves v1.6 layout and diagnostics.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "f637a07ac797b4cf9df8bdab6574c1289adcad2b6e0a2e5134d56fb925e370a5"
+  "hash": "8790885eae5907a0edd11d4ef08774d0fc6b1eec1458c137c12b99da7334176b"
 }

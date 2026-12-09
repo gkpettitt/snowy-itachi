@@ -52,6 +52,50 @@
   const greenColor='#194537', ivoryColor='#FFF4E0';
   const headerRadius={borderTopLeftRadius:16,borderTopRightRadius:16,borderTopStartRadius:16,borderTopEndRadius:16,overflow:'hidden'};
   function isText(t){return t===Text||t===RN.Animated?.Text||t==='RCTText'||t==='RCTVirtualText'||namesOf(t).some(n=>textNames.has(n));}
+  // The actual editor may be a Discord rich/native text input, not RN.TextInput.
+  let composerInkHits=0;
+  const editorCache=new Map();
+  function isEditor(t,p){
+    if(t===RN.TextInput||t===RN.Animated?.TextInput)return true;
+    const n=namesOf(t).join(' ');
+    if(/(?:TextInput|RichTextInput|RichTextEditor|MarkdownInput|AndroidTextInput|ChatInputEditor|MessageEditor|ComposerEditor|DCDChatInput|DCDTextInput|NativeTextInput)/i.test(n))return true;
+    return typeof p?.onChangeText==='function'&&(p?.editable!==undefined||p?.placeholder!==undefined||p?.multiline!==undefined);
+  }
+  function messageEditor(p){
+    const id=String(p?.testID||p?.nativeID||'');
+    const label=typeof p?.accessibilityLabel==='string'?p.accessibilityLabel:'';
+    const hint=typeof p?.placeholder==='string'?p.placeholder:'';
+    return /(?:chat|message|channel)[-_ ]?(?:text[-_ ]?)?(?:input|editor|composer)|composer[-_ ]?(?:input|editor)/i.test(id)||/^(?:message\s+(?:#|@)|message\s+(?:in|to)\b|send a message|type a message|write a message)/i.test(hint)||/^(?:message input|message composer|chat input|message text field)$/i.test(label);
+  }
+  function editorFor(type){
+    if(editorCache.has(type))return editorCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiComposerInk(props,ref){
+      const scope=React.useContext(Scope), chrome=React.useContext(HeaderScope);
+      const next={...props};if(ref!=null)next.ref=ref;
+      const bottom=typeof chrome==='string'&&chrome.startsWith('chat-bottom');
+      const explicit=messageEditor(props);
+      if(running&&flags.chatGreen&&!scope&&(bottom||explicit)){
+        const delta={color:'#FFFFFF'};
+        // If the editor is positively identified but outside the painted wrapper,
+        // provide its own matching green surface to guarantee readable white ink.
+        if(chrome!=='chat-bottom-painted')delta.backgroundColor=greenColor;
+        next.style=[props.style,delta];
+        next.placeholderTextColor='#D5E4D6';
+        next.selectionColor='#BEE8D4';
+        if(RN.Platform?.OS==='android')next.cursorColor='#FFFFFF';
+        // Only supply additional custom color props that the original editor accepts.
+        for(const key of ['textColor','color','foregroundColor','inputTextColor','editorTextColor']){
+          if(key in props)next[key]=typeof props[key]==='number'&&RN.processColor?RN.processColor('#FFFFFF'):'#FFFFFF';
+        }
+        for(const key of ['textStyle','inputStyle','editorStyle']){
+          if(key in props)next[key]=[props[key],{color:'#FFFFFF'}];
+        }
+        composerInkHits++;
+      }
+      return element(type,next);
+    });
+    editorCache.set(type,Wrapped);return Wrapped;
+  }
   function typographyFor(type){
     if(textCache.has(type))return textCache.get(type);
     const Wrapped=React.forwardRef(function ItachiTypography(props,ref){
@@ -401,6 +445,7 @@
       const type=ret.type;
       const p=ret.props||{};
       sample(type,p); observeChrome(type,p);
+      if(flags.chatGreen&&isEditor(type,p))return {...ret,type:editorFor(type)};
       if((flags.green||flags.round)&&!nameOf(type)){
         // Direct view is a safer place to recolor/round than a full drawer wrapper.
         if(viewLike(ret)&&(headerID(p)||headerShape(p)))return {...ret,type:headerFor(type,true)};
@@ -429,7 +474,7 @@
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
   }
   function saveDiagnostic(){
-    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits||chatGreenHits||markerRowCandidates||chromeSamples.size)config.lastVisualTest={version:"1.6",panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits,topHits,bottomHits,navHits,rowGlowHits,markerRowCandidates,markerRegistrations,chrome:[...chromeSamples]};}catch{}
+    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits||chatGreenHits||markerRowCandidates||chromeSamples.size||composerInkHits)config.lastVisualTest={version:"1.7",composerInkHits,panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits,topHits,bottomHits,navHits,rowGlowHits,markerRowCandidates,markerRegistrations,chrome:[...chromeSamples]};}catch{}
   }
   function onLoad() {
     running=true;
@@ -452,12 +497,13 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.6 — marker-linked rows and chrome diagnostics'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.7 — white composer text'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
       ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot'],['rowGlow','Faint blue unread channel highlight (experimental)'],['chatGreen','Evergreen chat header and composer (experimental)'],['navGreen','Evergreen Android bottom strip (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
       line('Blue unread markers styled: '+dotHits+' • Unread row highlights: '+rowGlowHits+' • Chat green surfaces: '+chatGreenHits+' • Top: '+topHits+' • Bottom: '+bottomHits+' • Nav token: '+navHits),
+      line('Message editors styled white: '+composerInkHits),
       line('Marker row candidates: '+markerRowCandidates+' • Marker registrations: '+markerRegistrations),
       line('Chat component samples: '+([...chromeSamples].join(' | ')||'none yet')),
       line('Last nonempty visual test (may be an earlier session): '+JSON.stringify(config.lastVisualTest||{})),

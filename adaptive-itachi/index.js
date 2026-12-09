@@ -7,13 +7,46 @@
   const WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/hashirama-madara-channels.png';
   const RAIL_WALLPAPER = 'https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/christmas-scroll-rail-narrow.png';
   const channelNames = new Set(['ChannelList','GuildChannelList','GuildChannels','GuildChannelsList','ChannelsList','ChannelListContainer','GuildChannelListContainer','GuildChannelListView','ChannelListScreen','GuildChannelListScreen','GuildChannelListConnected','GuildChannelsPanel']);
-  const headerNames=new Set(['GuildHeader','GuildChannelListHeader','ChannelListHeader','GuildHeaderContainer','GuildHeaderContent','GuildHeaderWithBanner']);
-  let headerHits=0,greenHits=0;
   const railNames = new Set(['GuildsBar','HomePanelContent','HomeDrawerPanelContent','GuildsBarContainer']);
   const undo = [], wrappers = new WeakMap(), found = new Set();
   let running = false, status = 'Not started', panelHits = 0, railHits = 0, switched = '', timer;
   let mode = 'dark';
   const listeners = new Set();
+  const config=vendetta.plugin?.storage || {};
+  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true};
+  const HeaderScope=React.createContext(false);
+  const headers=new Set(['GuildHeader','GuildChannelListHeader','ChannelListHeader','GuildHeaderContainer','GuildHeaderContent','GuildHeaderWithBanner','ServerHeader','ServerHeaderContent','GuildChannelListHeaderContent']);
+  const textNames=new Set(['Text','NativeText','ThemedText','LegacyText','DiscordText','RedesignText','BaseText','TextPrimitive','ChannelName','ChannelNameText','ChannelListItemText']);
+  const candidates=new Set();
+  let textHits=0,headerHits=0,greenHits=0,roundHits=0;
+  const textCache=new Map(),headerCache=new Map();
+  function namesOf(t){const names=[];for(let i=0;t&&i<5;i++,t=t.type||t.render){if(typeof t==='string'){names.push(t);break;}for(const n of [t.displayName,t.name])if(typeof n==='string'&&n)names.push(n);}return names;}
+  function sample(type,props){for(const n of namesOf(type))if(/channel.*(list|row|name|header)|guild.*header|server.*header|DCD.*(channel|guild)/i.test(n)&&candidates.size<30)candidates.add(n+' ['+Object.keys(props||{}).filter(k=>/color|style|radius|header|text/i.test(k)).slice(0,7).join(',')+']');}
+  function isText(t){return t===Text||t===RN.Animated?.Text||t==='RCTText'||t==='RCTVirtualText'||namesOf(t).some(n=>textNames.has(n));}
+  function typographyFor(type){
+    if(textCache.has(type))return textCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiTypography(props,ref){
+      const scope=React.useContext(Scope),inHeader=React.useContext(HeaderScope);
+      const next={...props};if(ref!=null)next.ref=ref;
+      const style=flat(props.style), color=style.color;
+      if(running&&inHeader&&flags.green&&greenHits>0){next.style=[props.style,{color:'#FFF4E0'}];}
+      else if(running&&scope==='channel'&&mode==='light'){
+        const delta={};
+        // Preserve explicitly colored badges/links. Only alter neutral label colors.
+        if(flags.ink&&(color==null||neutral(color)))delta.color='#211C24';
+        if(flags.shadow){delta.textShadowColor='rgba(255,249,240,0.98)';delta.textShadowOffset={width:0,height:0.7};delta.textShadowRadius=3;}
+        if(Object.keys(delta).length){next.style=[props.style,delta];textHits++;}
+      }
+      return element(type,next);
+    });
+    textCache.set(type,Wrapped);return Wrapped;
+  }
+  function headerFor(type){
+    if(headerCache.has(type))return headerCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiHeader(props,ref){const next={...props};if(ref!=null)next.ref=ref;headerHits++;return element(HeaderScope.Provider,{value:true},element(type,next));});
+    headerCache.set(type,Wrapped);return Wrapped;
+  }
+
   const Scope = React.createContext(null);
   const surfaceWrappers = new WeakMap();
   const primitiveWrappers = new Map();
@@ -40,7 +73,7 @@
   const fill = {position:'absolute',top:0,right:0,bottom:0,left:0};
   function nameOf(t) {
     for (let i=0;t && i<5;i++) {
-      for (const n of [t.displayName,t.name]) if (channelNames.has(n)||railNames.has(n)||headerNames.has(n)) return n;
+      for (const n of [t.displayName,t.name]) if (channelNames.has(n)||railNames.has(n)) return n;
       t=t.type||t.render;
     }
     return '';
@@ -104,10 +137,11 @@
     if(cache.has(type)) return cache.get(type);
     const Wrapped=React.forwardRef(function ItachiScopedSurface(props,ref){
       const scope=React.useContext(Scope);
+      const inHeader=React.useContext(HeaderScope);
       const next={...props};
       if(ref!=null) next.ref=ref;
-      if(running&&scope==='header') {
-        if(neutral(flat(props.style).backgroundColor)){next.style=[props.style,{backgroundColor:'#194537'}];greenHits++;}
+      if(running&&inHeader&&flags.green&&neutral(flat(props.style).backgroundColor)) {
+        next.style=[props.style,{backgroundColor:'#194537'}];greenHits++;
       } else if(running&&scope) {
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
         if(neutralStyle(props.style,isList)) {
@@ -123,24 +157,24 @@
   }
   function wrapperFor(type,name) {
     if(wrappers.has(type)) return wrappers.get(type);
-    const kind=headerNames.has(name)?'header':railNames.has(name)?'rail':'channel';
+    const kind=railNames.has(name)?'rail':'channel';
     const Wrapped=React.forwardRef(function ItachiDrawerBoundary(props,ref){
       const parent=React.useContext(Scope);
       const currentMode=useMode();
       const next={...props}; if(ref!=null) next.ref=ref;
       const original=element(type,next);
       if(!running) return original;
-      if(kind==='header'){headerHits++;return element(Scope.Provider,{value:'header'},original);}
       if(parent===kind){stats[kind].nested++;return original;}
       const pal=palette(currentMode);
       if(kind==='rail') railHits++; else panelHits++;
       const rail=kind==='rail';
       const info=stats[kind];
       const uri=rail?RAIL_WALLPAPER:WALLPAPER;
+      if(!rail&&flags.round)roundHits++;
       return element(Scope.Provider,{value:kind},
         element(View,{style:{flex:1,minHeight:0,backgroundColor:rail?pal.rail:pal.base,overflow:'hidden'},
           onLayout:e=>{const l=e.nativeEvent.layout;info.layout=Math.round(l.width)+' x '+Math.round(l.height);}},
-          element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
+          element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:!rail&&flags.round?[fill,{borderRadius:14,overflow:'hidden'}]:fill},
             element(Image,{source:{uri},resizeMode:rail?'stretch':'cover',style:rail?{position:'absolute',top:0,left:0,width:'100%',height:'100%'}:fill,
               onLoad:()=>{info.loads++;},onError:e=>{info.errors++;logger.warn(kind+' image failed: '+String(e?.nativeEvent?.error||''));}}),
             element(View,{style:[fill,{backgroundColor:rail?pal.railTint:pal.tint}]})),
@@ -148,32 +182,25 @@
     });
     wrappers.set(type,Wrapped); return Wrapped;
   }
-  const headerTextCache=new Map();
-  function headerTextFor(type){
-    if(headerTextCache.has(type))return headerTextCache.get(type);
-    const Wrapped=React.forwardRef(function ItachiHeaderText(props,ref){
-      const scope=React.useContext(Scope);const next={...props};if(ref!=null)next.ref=ref;
-      if(running&&scope==='header'&&greenHits>0)next.style=[props.style,{color:'#FFF4E0'}];
-      return element(type,next);
-    });
-    headerTextCache.set(type,Wrapped);return Wrapped;
-  }
   function intercept(args,ret) {
     if(!running||skipIntercept||!ret||!ret.type) return;
     try {
       const type=ret.type;
+      const p=ret.props||{};
+      sample(type,p);
+      if(flags.green&&namesOf(type).some(n=>headers.has(n))){return {...ret,type:headerFor(type)};}
+      if((flags.ink||flags.shadow||flags.green)&&isText(type))return {...ret,type:typographyFor(type)};
       const name=nameOf(type);
       if(name) {
         found.add(name);
         return {...ret,type:wrapperFor(type,name)};
       }
-      if(type===Text||type==='RCTText'||type==='RCTVirtualText')return {...ret,type:headerTextFor(type)};
       // Only intercept explicit opaque structural styles; the context check
       // leaves all non-drawer appearances unchanged.
       if(isSurface(type)) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
-        if(neutral(flat(p.style).backgroundColor)||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+        if((flags.green&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
           return {...ret,type:surfaceFor(type)};
       }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
@@ -199,9 +226,15 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.9c'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.0 — Stage A + independent options'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
-      line('Cleared drawer surfaces: '+surfaceHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits),
+      line('Cleared drawer surfaces: '+surfaceHits),
+      line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
+      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round channel wallpaper corners (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
+      line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),
+      line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded wallpaper: '+roundHits),
+      line('Discovered component names and style keys (no channel names or message data): '+([...candidates].join(' | ')||'none yet')),
+
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),
       line('Open the channel drawer before refreshing. A loaded image may still be covered by a native surface.'),
       React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();setTick(tick+1);}}),

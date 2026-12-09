@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Independent test: Stage A with named header color styling; no geometry changes.",
+  "description": "Stage A baseline with independent opt-in typography, evergreen and wallpaper corner experiments.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "f02171d44c863ee1271d3245fa15eb29eb03f79b330d6ead9c7427bc8230fd51"
+  "hash": "98455d102eb587faa3f071ef7ca8624424248c3df15f86af4f3de8f5fad189b3"
 }

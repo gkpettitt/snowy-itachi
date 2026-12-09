@@ -33,8 +33,8 @@
     return current;
   }
   const palette = (scheme=mode) => scheme === 'light'
-    ? { rail:'#8C3036', railTint:'rgba(255,230,224,0.10)', tint:'rgba(250,245,242,0.74)', base:'#E6EFF5' }
-    : { rail:'#44151D', railTint:'rgba(20,9,15,0.15)', tint:'rgba(29,22,32,0.55)', base:'#2D222D' };
+    ? { rail:'#8C3036', railTint:'rgba(255,230,224,0.03)', tint:'rgba(250,245,242,0.74)', base:'#E6EFF5' }
+    : { rail:'#44151D', railTint:'rgba(20,9,15,0.06)', tint:'rgba(29,22,32,0.55)', base:'#2D222D' };
   const fill = {position:'absolute',top:0,right:0,bottom:0,left:0};
   function nameOf(t) {
     for (let i=0;t && i<5;i++) {
@@ -136,7 +136,7 @@
         element(View,{style:{flex:1,minHeight:0,backgroundColor:rail?pal.rail:pal.base,overflow:'hidden'},
           onLayout:e=>{const l=e.nativeEvent.layout;info.layout=Math.round(l.width)+' x '+Math.round(l.height);}},
           element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
-            element(Image,{source:{uri},resizeMode:rail?'stretch':'cover',style:fill,
+            element(Image,{source:{uri},resizeMode:rail?'stretch':'cover',style:rail?{position:'absolute',top:0,left:0,width:'100%',height:'100%'}:fill,
               onLoad:()=>{info.loads++;},onError:e=>{info.errors++;logger.warn(kind+' image failed: '+String(e?.nativeEvent?.error||''));}}),
             element(View,{style:[fill,{backgroundColor:rail?pal.railTint:pal.tint}]})),
           original));
@@ -183,7 +183,7 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.5'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.8a'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),

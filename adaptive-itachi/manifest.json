@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Experimental v0.5: softer light channel wallpaper and fitted Christmas scroll rail; adaptive appearance.",
+  "description": "Test A: rail artwork visibility; v0.5 drawer hooks unchanged.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "723322c6174921c01ba72fdf7e14e4e2a509431e7aa5f7ff18d3d146040af287"
+  "hash": "03ea469c5665a934864eb1af271524c30cb564abc024d66d87bde9799855a216"
 }

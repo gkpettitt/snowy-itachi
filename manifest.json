@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Test B: A plus light-mode channel text shadow; exact React Native Text only.",
+  "description": "Independent test: Stage A with targeted channel text shadow; no geometry changes.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "7fabd651bd71fc9f35983154dd30425aad089c2175107b0313208732081b8f39"
+  "hash": "c0529f569930074f0e995677e3d9de807771b38f634ac7c5aed79930eb50c4ed"
 }

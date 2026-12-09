@@ -15,7 +15,6 @@
   const Scope = React.createContext(null);
   const surfaceWrappers = new WeakMap();
   const primitiveWrappers = new Map();
-  let textWrapper, textHits=0;
   const surfaceTypes = new Set([View, RN.Animated?.View, RN.ScrollView, RN.FlatList, RN.SectionList, 'RCTView', 'View'].filter(Boolean));
   const listNames = new Set(['FlashList','RecyclerListView','VirtualizedList','FlatList','SectionList','ScrollView']);
   let surfaceHits=0, skipIntercept=0;
@@ -144,18 +143,31 @@
     });
     wrappers.set(type,Wrapped); return Wrapped;
   }
-  function scopedText() {
-    if(textWrapper) return textWrapper;
-    textWrapper=React.forwardRef(function ItachiChannelText(props,ref){
+  const typographyCache=new Map();
+  let textHits=0;
+  const textKinds=new Set(['Text','NativeText','RCTText','RCTVirtualText','ThemedText','LegacyText','DiscordText','RedesignText','BaseText','TextPrimitive']);
+  function textCandidate(t,p) {
+    if(t===Text || t===RN.Animated?.Text || t==='RCTText' || t==='RCTVirtualText' || t==='Text') return true;
+    let cur=t;
+    for(let i=0;cur&&i<4;i++,cur=cur.type||cur.render) {
+      if(textKinds.has(cur.name)||textKinds.has(cur.displayName)) return true;
+    }
+    return false;
+  }
+  function typographyFor(type) {
+    if(typographyCache.has(type))return typographyCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiText(props,ref){
       const scope=React.useContext(Scope);
-      const next={...props}; if(ref!=null) next.ref=ref;
+      const next={...props};if(ref!=null)next.ref=ref;
       if(running&&scope==='channel'&&mode==='light') {
-        next.style=[props.style,{textShadowColor:'rgba(255,249,240,0.95)',textShadowOffset:{width:0,height:0},textShadowRadius:2.2}];
+        const s=flat(props.style);
+        // Preserve explicit warning/accent colors and existing typography weights.
+        next.style=[props.style,{textShadowColor:'rgba(255,249,240,0.98)',textShadowOffset:{width:0,height:0.7},textShadowRadius:3}];
         textHits++;
       }
-      return element(Text,next);
+      return element(type,next);
     });
-    return textWrapper;
+    typographyCache.set(type,Wrapped);return Wrapped;
   }
   function intercept(args,ret) {
     if(!running||skipIntercept||!ret||!ret.type) return;
@@ -166,7 +178,7 @@
         found.add(name);
         return {...ret,type:wrapperFor(type,name)};
       }
-      if(type===Text && typeof Text!=='string') return {...ret,type:scopedText()};
+      if(textCandidate(type,ret.props||{})) return {...ret,type:typographyFor(type)};
       // Only intercept explicit opaque structural styles; the context check
       // leaves all non-drawer appearances unchanged.
       if(isSurface(type)) {
@@ -198,7 +210,7 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.8b'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.9b'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits+' • Shadowed text renders: '+textHits),
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),

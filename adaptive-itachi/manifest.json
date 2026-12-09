@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "v1.2: inset icy-blue unread markers; preserves v1.1 settings, wallpapers and drawer hooks.",
+  "description": "v1.3: targeted server header color and rounding, with v1.2 unread markers and wallpaper layout preserved.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "8f6e27dd7708ca76eb39587f5754650d7a3b37022562d180c6161d267eb4434e"
+  "hash": "df05cb52852275ec17cce0fe0a7cfcbf4fee02ca605d086b7d4a9f8e8b11ad7f"
 }

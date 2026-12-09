@@ -19,10 +19,38 @@
   const textNames=new Set(['Text','NativeText','ThemedText','LegacyText','DiscordText','RedesignText','BaseText','TextPrimitive','ChannelName','ChannelNameText','ChannelListItemText']);
   const candidates=new Set();
   let textHits=0,headerHits=0,greenHits=0,roundHits=0;
-  let dotHits=0;
+  let dotHits=0, structuralHeaderHits=0, diagTimer;
+  const directHeaderCache=new Map();
   const textCache=new Map(),headerCache=new Map();
   function namesOf(t){const names=[];for(let i=0;t&&i<5;i++,t=t.type||t.render){if(typeof t==='string'){names.push(t);break;}for(const n of [t.displayName,t.name])if(typeof n==='string'&&n)names.push(n);}return names;}
   function sample(type,props){for(const n of namesOf(type))if(/channel.*(list|row|name|header)|guild.*header|server.*header|DCD.*(channel|guild)/i.test(n)&&candidates.size<30)candidates.add(n+' ['+Object.keys(props||{}).filter(k=>/color|style|radius|header|text/i.test(k)).slice(0,7).join(',')+']');}
+  // Match only the server-details/header region, never the chat header or rail.
+  function headerName(t){return namesOf(t).some(n=>!/^Itachi/.test(n)&&(headers.has(n)||/^(?:Guild|Server|GuildChannelList|ChannelListGuild)(?:Drawer|List|Panel|Details|Info|Navigation)*Header(?:View|Content|Container|Component|Connected|WithBanner)?$/i.test(n)||/^(?:Guild|Server)(?:Details|Info)(?:Header|PanelHeader)$/i.test(n)));}
+  function headerID(p){return /^(?:(?:guild|server)[-_ ]?(?:channel[-_ ]?list[-_ ]?)?(?:header|details|info)(?:[-_ ]?(?:container|content|view))?|channel[-_ ]?list[-_ ]?header)$/i.test(String(p?.testID||p?.nativeID||''));}
+  function headerShape(p){
+    const st=flat(p?.style);
+    if(!neutral(st.backgroundColor)||st.flex===1||st.flexGrow>0||st.height==='100%'||st.position==='absolute')return false;
+    if(typeof st.height==='number'&&st.height>240)return false;
+    let search=false, members=false, server=false, list=false, count=0;
+    function walk(x,depth){
+      if(depth<0||++count>100||x==null||typeof x==='boolean')return;
+      if(Array.isArray(x)){for(const c of x)walk(c,depth-1);return;}
+      if(typeof x==='string'){if(/^search$/i.test(x.trim()))search=true;if(/\b\d[\d,.]*\s+members?\b/i.test(x))members=true;return;}
+      if(!React.isValidElement(x))return;
+      const q=x.props||{},n=namesOf(x.type).join(' ');
+      if(listLike(x.type)||q.data&&q.renderItem){list=true;return;}
+      const label=typeof q.accessibilityLabel==='string'?q.accessibilityLabel:'';
+      const id=String(q.testID||q.nativeID||'');
+      if(/search/i.test(n+' '+id+' '+label)||q.placeholder==='Search')search=true;
+      if(/member.?count|guild.?member|server.?member/i.test(n+' '+id)||typeof q.memberCount==='number'||typeof q.approximateMemberCount==='number'||/\b\d[\d,.]*\s+members?\b/i.test(label))members=true;
+      if(headerName(x.type)||headerID(q)||q.guild!=null||q.guildId!=null||/guild.?name|server.?name|guild.?banner|server.?banner/i.test(n+' '+id))server=true;
+      walk(q.children,depth-1);
+    }
+    walk(p.children,6);
+    return !list&&search&&members&&(server||count>=5);
+  }
+  const greenColor='#194537', ivoryColor='#FFF4E0';
+  const headerRadius={borderTopLeftRadius:16,borderTopRightRadius:16,borderTopStartRadius:16,borderTopEndRadius:16,overflow:'hidden'};
   function isText(t){return t===Text||t===RN.Animated?.Text||t==='RCTText'||t==='RCTVirtualText'||namesOf(t).some(n=>textNames.has(n));}
   function typographyFor(type){
     if(textCache.has(type))return textCache.get(type);
@@ -30,7 +58,7 @@
       const scope=React.useContext(Scope),inHeader=React.useContext(HeaderScope);
       const next={...props};if(ref!=null)next.ref=ref;
       const style=flat(props.style), color=style.color;
-      if(running&&inHeader&&flags.green&&greenHits>0){next.style=[props.style,{color:'#FFF4E0'}];}
+      if(running&&inHeader&&flags.green&&(inHeader==='styled'||greenHits>0)&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];}
       else if(running&&scope==='channel'&&mode==='light'){
         const delta={};
         // Preserve explicitly colored badges/links. Only alter neutral label colors.
@@ -42,10 +70,24 @@
     });
     textCache.set(type,Wrapped);return Wrapped;
   }
-  function headerFor(type){
-    if(headerCache.has(type))return headerCache.get(type);
-    const Wrapped=React.forwardRef(function ItachiHeader(props,ref){const next={...props};if(ref!=null)next.ref=ref;headerHits++;return element(HeaderScope.Provider,{value:true},element(type,next));});
-    headerCache.set(type,Wrapped);return Wrapped;
+  function headerFor(type,direct=false){
+    const cache=direct?directHeaderCache:headerCache;
+    if(cache.has(type))return cache.get(type);
+    const Wrapped=React.forwardRef(function ItachiHeader(props,ref){
+      const next={...props};if(ref!=null)next.ref=ref;
+      const parent=React.useContext(HeaderScope);
+      if(!running||parent||(!flags.green&&!flags.round))return element(type,next);
+      headerHits++;
+      if(direct){
+        structuralHeaderHits++;
+        const delta={};
+        if(flags.green){delta.backgroundColor=greenColor;greenHits++;}
+        if(flags.round){Object.assign(delta,headerRadius);roundHits++;}
+        next.style=[props.style,delta];
+      }
+      return element(HeaderScope.Provider,{value:direct?'styled':'named'},element(type,next));
+    });
+    cache.set(type,Wrapped);return Wrapped;
   }
 
   const Scope = React.createContext(null);
@@ -181,8 +223,14 @@
       if(ref!=null) next.ref=ref;
       if(running&&scope==='channel'&&!inHeader&&flags.blueDot&&unreadDotStyle(props)) {
         next.style=[props.style,dotStyle(props)];dotHits++;
-      } else if(running&&inHeader&&flags.green&&neutral(flat(props.style).backgroundColor)) {
-        next.style=[props.style,{backgroundColor:'#194537'}];greenHits++;
+      } else if(running&&inHeader&&(flags.green||flags.round)&&neutral(flat(props.style).backgroundColor)) {
+        const st=flat(props.style),delta={};
+        if(flags.green){delta.backgroundColor=greenColor;greenHits++;}
+        // Round only a large header surface or a positively identified header root;
+        // never modify the outer drawer, rail, row, or scrolling container.
+        if(flags.round&&inHeader==='named'&&!listLike(type)&&!st.flex&&st.position!=='absolute'&&
+          (headerID(props)||headerShape(props)||(typeof st.borderTopLeftRadius==='number'&&st.borderTopLeftRadius>=8))){Object.assign(delta,headerRadius);roundHits++;}
+        if(Object.keys(delta).length)next.style=[props.style,delta];
       } else if(running&&scope) {
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
         if(neutralStyle(props.style,isList)) {
@@ -211,11 +259,10 @@
       const rail=kind==='rail';
       const info=stats[kind];
       const uri=rail?RAIL_WALLPAPER:WALLPAPER;
-      if(!rail&&flags.round)roundHits++;
       return element(Scope.Provider,{value:kind},
         element(View,{style:{flex:1,minHeight:0,backgroundColor:rail?pal.rail:pal.base,overflow:'hidden'},
           onLayout:e=>{const l=e.nativeEvent.layout;info.layout=Math.round(l.width)+' x '+Math.round(l.height);}},
-          element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:!rail&&flags.round?[fill,{borderRadius:14,overflow:'hidden'}]:fill},
+          element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
             element(Image,{source:{uri},resizeMode:rail?'stretch':'cover',style:rail?{position:'absolute',top:0,left:0,width:'100%',height:'100%'}:fill,
               onLoad:()=>{info.loads++;},onError:e=>{info.errors++;logger.warn(kind+' image failed: '+String(e?.nativeEvent?.error||''));}}),
             element(View,{style:[fill,{backgroundColor:rail?pal.railTint:pal.tint}]})),
@@ -229,7 +276,11 @@
       const type=ret.type;
       const p=ret.props||{};
       sample(type,p);
-      if(flags.green&&namesOf(type).some(n=>headers.has(n))){return {...ret,type:headerFor(type)};}
+      if((flags.green||flags.round)&&!nameOf(type)){
+        // Direct view is a safer place to recolor/round than a full drawer wrapper.
+        if(viewLike(ret)&&(headerID(p)||headerShape(p)))return {...ret,type:headerFor(type,true)};
+        if(headerName(type)||headerID(p))return {...ret,type:headerFor(type)};
+      }
       if((flags.ink||flags.shadow||flags.green)&&isText(type))return {...ret,type:typographyFor(type)};
       const name=nameOf(type);
       if(name) {
@@ -241,10 +292,13 @@
       if(isSurface(type)) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
-        if((flags.blueDot&&!isList&&unreadDotStyle(p))||(flags.green&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+        if((flags.blueDot&&!isList&&unreadDotStyle(p))||((flags.green||flags.round)&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
           return {...ret,type:surfaceFor(type)};
       }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
+  }
+  function saveDiagnostic(){
+    try{if(panelHits||railHits||headerHits||dotHits||greenHits||roundHits)config.lastVisualTest={panelHits,railHits,headerHits,greenHits,roundHits,dotHits,structuralHeaderHits};}catch{}
   }
   function onLoad() {
     running=true;
@@ -259,22 +313,23 @@
       const app=AppState?.addEventListener?.('change',s=>{if(s==='active')sync();});
       if(app) undo.push(()=>app.remove());
     }catch(e){logger.warn('Appearance listener unavailable: '+String(e));}
-    sync(); timer=setTimeout(()=>sync(),1500);
+    sync(); timer=setTimeout(()=>sync(),1500); diagTimer=setInterval(saveDiagnostic,5000);
   }
-  function onUnload(){running=false;clearTimeout(timer);for(const f of undo.splice(0).reverse()){try{f();}catch{}}}
+  function onUnload(){saveDiagnostic();running=false;clearTimeout(timer);clearInterval(diagTimer);for(const f of undo.splice(0).reverse()){try{f();}catch{}}}
   function Settings(){
     const [tick,setTick]=React.useState(0);
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.2 — inset icy unread dot'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.3 — header surface test'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
-      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round channel wallpaper corners (experimental)'],['blueDot','Icy-blue unread channel dot (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
+      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
       line('Blue unread markers styled: '+dotHits),
+      line('Last nonempty visual test (may be an earlier session): '+JSON.stringify(config.lastVisualTest||{})),
       line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),
-      line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded wallpaper: '+roundHits),
+      line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded header surfaces: '+roundHits+' • Structural header matches: '+structuralHeaderHits),
       line('Discovered component names and style keys (no channel names or message data): '+([...candidates].join(' | ')||'none yet')),
 
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),

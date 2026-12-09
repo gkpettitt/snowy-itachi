@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "v1.1: keeps Stage A and independent options; opt-in icy blue unread channel markers.",
+  "description": "v1.2: inset icy-blue unread markers; preserves v1.1 settings, wallpapers and drawer hooks.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "64e93e0ba7a61b03943232016a80e8061dcbe3482e0609c4b75afe736b4aa4dc"
+  "hash": "8f6e27dd7708ca76eb39587f5754650d7a3b37022562d180c6161d267eb4434e"
 }

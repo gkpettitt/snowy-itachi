@@ -134,7 +134,7 @@
     return structural&&neutral(s.backgroundColor);
   }
   // Only match a small, rounded, neutral marker at the leading edge.
-  // Never change its size, placement, unread state or selected-row bar.
+  // Preserve unread state and selected-row bars; inset only matched unread dots.
   function unreadDotStyle(props) {
     const s=flat(props?.style);
     const w=s.width,h=s.height;
@@ -147,9 +147,26 @@
     const edge=s.left??s.start??s.marginLeft??s.marginStart;
     return named || (radius>=2 && typeof edge==='number' && edge>=-12 && edge<=2 && (s.position==='absolute'||edge<0));
   }
-  function dotStyle() {
+  function dotStyle(props) {
+    const s=flat(props.style);
     const blue=mode==='light'?'#167DE9':'#5CCBFF';
-    const delta={backgroundColor:blue,shadowColor:'#38AFFF',shadowOffset:{width:0,height:0},shadowOpacity:0.95,shadowRadius:4};
+    const edge=s.left??s.start??s.marginLeft??s.marginStart;
+    const inset=Math.max(5,typeof edge==='number'?3-edge:5);
+    // Transform only the marker, not its row or the drawer. Preserve prior transforms.
+    const transform=typeof s.transform==='string'
+      ? s.transform+' translateX('+inset+'px)'
+      : [...(Array.isArray(s.transform)?s.transform:[]),{translateX:inset}];
+    const diameter=Math.max(4,Math.min(8,s.width,s.height));
+    const delta={backgroundColor:blue,transform,borderRadius:diameter/2,
+      borderTopLeftRadius:diameter/2,borderTopRightRadius:diameter/2,
+      borderBottomLeftRadius:diameter/2,borderBottomRightRadius:diameter/2,
+      borderTopStartRadius:diameter/2,borderTopEndRadius:diameter/2,
+      borderBottomStartRadius:diameter/2,borderBottomEndRadius:diameter/2,
+      shadowColor:'#38AFFF',shadowOffset:{width:0,height:0},shadowOpacity:0.95,shadowRadius:4};
+    // Absolute markers can become circular without reflowing their channel row.
+    if(s.position==='absolute'){const d=Math.max(5,Math.min(8,s.height));
+      Object.assign(delta,{width:d,height:d,borderRadius:d/2,borderTopLeftRadius:d/2,borderTopRightRadius:d/2,borderBottomLeftRadius:d/2,borderBottomRightRadius:d/2,borderTopStartRadius:d/2,borderTopEndRadius:d/2,borderBottomStartRadius:d/2,borderBottomEndRadius:d/2});}
+
     // Android's Fabric renderer supports a true colored box shadow.
     if(typeof globalThis.nativeFabricUIManager!=='undefined') delta.boxShadow='0px 0px 5px 1px rgba(54,169,255,0.85)';
     return delta;
@@ -163,7 +180,7 @@
       const next={...props};
       if(ref!=null) next.ref=ref;
       if(running&&scope==='channel'&&!inHeader&&flags.blueDot&&unreadDotStyle(props)) {
-        next.style=[props.style,dotStyle()];dotHits++;
+        next.style=[props.style,dotStyle(props)];dotHits++;
       } else if(running&&inHeader&&flags.green&&neutral(flat(props.style).backgroundColor)) {
         next.style=[props.style,{backgroundColor:'#194537'}];greenHits++;
       } else if(running&&scope) {
@@ -250,7 +267,7 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.1 — icy unread dot'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.2 — inset icy unread dot'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),

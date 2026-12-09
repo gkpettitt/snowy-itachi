@@ -13,13 +13,13 @@
   let mode = 'dark';
   const listeners = new Set();
   const config=vendetta.plugin?.storage || {};
-  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true,blueDot:config.blueDot===true};
+  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true,blueDot:config.blueDot===true,rowGlow:config.rowGlow===true,chatGreen:config.chatGreen===true};
   const HeaderScope=React.createContext(false);
   const headers=new Set(['GuildHeader','GuildChannelListHeader','ChannelListHeader','GuildHeaderContainer','GuildHeaderContent','GuildHeaderWithBanner','ServerHeader','ServerHeaderContent','GuildChannelListHeaderContent']);
   const textNames=new Set(['Text','NativeText','ThemedText','LegacyText','DiscordText','RedesignText','BaseText','TextPrimitive','ChannelName','ChannelNameText','ChannelListItemText']);
   const candidates=new Set();
   let textHits=0,headerHits=0,greenHits=0,roundHits=0;
-  let dotHits=0, structuralHeaderHits=0, diagTimer;
+  let dotHits=0, structuralHeaderHits=0, diagTimer, rowGlowHits=0, chatGreenHits=0;
   const directHeaderCache=new Map();
   const textCache=new Map(),headerCache=new Map();
   function namesOf(t){const names=[];for(let i=0;t&&i<5;i++,t=t.type||t.render){if(typeof t==='string'){names.push(t);break;}for(const n of [t.displayName,t.name])if(typeof n==='string'&&n)names.push(n);}return names;}
@@ -58,7 +58,8 @@
       const scope=React.useContext(Scope),inHeader=React.useContext(HeaderScope);
       const next={...props};if(ref!=null)next.ref=ref;
       const style=flat(props.style), color=style.color;
-      if(running&&inHeader&&flags.green&&(inHeader==='styled'||greenHits>0)&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];}
+      if(running&&inHeader==='chat'&&flags.chatGreen&&chatGreenHits>0&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];if(type===RN.TextInput)next.placeholderTextColor='#D5E4D6';}
+      else if(running&&inHeader&&inHeader!=='chat'&&flags.green&&(inHeader==='styled'||greenHits>0)&&(color==null||neutral(color))){next.style=[props.style,{color:ivoryColor}];}
       else if(running&&scope==='channel'&&mode==='light'){
         const delta={};
         // Preserve explicitly colored badges/links. Only alter neutral label colors.
@@ -193,7 +194,7 @@
     const s=flat(props.style);
     const blue=mode==='light'?'#167DE9':'#5CCBFF';
     const edge=s.left??s.start??s.marginLeft??s.marginStart;
-    const inset=Math.max(5,typeof edge==='number'?3-edge:5);
+    const inset=Math.max(8,typeof edge==='number'?6-edge:8);
     // Transform only the marker, not its row or the drawer. Preserve prior transforms.
     const transform=typeof s.transform==='string'
       ? s.transform+' translateX('+inset+'px)'
@@ -213,17 +214,62 @@
     if(typeof globalThis.nativeFabricUIManager!=='undefined') delta.boxShadow='0px 0px 5px 1px rgba(54,169,255,0.85)';
     return delta;
   }
+  const RowScope=React.createContext(false);
+  const rowCache=new Map(), chatCache=new Map();
+  function namedRow(t){return namesOf(t).some(n=>/^(?:Guild)?Channel(?:List)?(?:Row|Item|Cell)(?:Connected|Container|Content|View)?$/i.test(n));}
+  function explicitUnread(p){return p?.unread===true||p?.isUnread===true||p?.hasUnread===true||p?.hasUnreadMessages===true;}
+  function rowMarker(p){
+    const st=flat(p?.style);
+    if(st.position==='absolute'||st.flex===1||st.height==='100%')return false;
+    const h=st.height??st.minHeight;
+    if(typeof h==='number'&&(h<22||h>90))return false;
+    if(!p?.onPress&&!p?.onLongPress&&st.flexDirection!=='row'&&typeof h!=='number')return false;
+    let hit=false,count=0;
+    function walk(x,d){if(hit||d<0||++count>40||x==null)return;if(Array.isArray(x)){for(const y of x)walk(y,d-1);return;}if(!React.isValidElement(x))return;const q=x.props||{};if(unreadDotStyle(q)){hit=true;return;}if(!listLike(x.type))walk(q.children,d-1);}
+    walk(p.children,4);return hit;
+  }
+  function rowFor(type){
+    if(rowCache.has(type))return rowCache.get(type);
+    const Wrapped=React.forwardRef(function ItachiUnreadRow(props,ref){
+      const scope=React.useContext(Scope),next={...props};if(ref!=null)next.ref=ref;
+      const original=element(type,next);
+      if(!running||!flags.rowGlow||scope!=='channel'||!explicitUnread(props))return original;
+      return element(RowScope.Provider,{value:true},original);
+    });rowCache.set(type,Wrapped);return Wrapped;
+  }
+  function rowGlowStyle(){return {backgroundColor:mode==='light'?'rgba(57,155,255,0.11)':'rgba(76,185,255,0.13)',borderRadius:8};}
+  function chatPart(t,p){
+    const n=namesOf(t).join(' '),id=String(p?.testID||p?.nativeID||'');
+    if(/(?:Guild|Server|ChannelList|Drawer)/i.test(n+' '+id))return false;
+    return namesOf(t).some(v=>/^(?:ChatHeader|ChannelHeader|ChannelScreenHeader|MessageScreenHeader|ChatNavigationHeader|ChatInput|ChatInputBar|ChatInputContainer|ChatInputConnected|ChatInputToolbar|ChannelTextArea|ChannelTextAreaContainer|MessageComposer|MessageInput|MessageInputBar|MessageInputContainer)(?:View|Content|Container|Connected)?$/i.test(v))||/^(?:chat|channel|message)[-_ ]?(?:header|input|composer|text[-_ ]?area)(?:[-_ ]?(?:bar|container|view))?$/i.test(id);
+  }
+  function chatFor(type,direct){
+    const cacheKey=direct?'direct':'named';let cache=chatCache.get(type);if(!cache){cache={};chatCache.set(type,cache);}if(cache[cacheKey])return cache[cacheKey];
+    const Wrapped=React.forwardRef(function ItachiChatChrome(props,ref){
+      const parent=React.useContext(HeaderScope),scope=React.useContext(Scope),next={...props};if(ref!=null)next.ref=ref;
+      if(!running||!flags.chatGreen||scope||parent)return element(type,next);
+      if(direct&&neutral(flat(props.style).backgroundColor)){next.style=[props.style,{backgroundColor:greenColor}];chatGreenHits++;}
+      return element(HeaderScope.Provider,{value:'chat'},element(type,next));
+    });cache[cacheKey]=Wrapped;return Wrapped;
+  }
+  function chatSurface(type,p){const st=flat(p.style);return !listLike(type)&&neutral(st.backgroundColor)&&st.position!=='absolute'&&st.height!=='100%'&&!(typeof st.height==='number'&&st.height>180);}
   function surfaceFor(type) {
     const cache=typeof type==='string'?primitiveWrappers:surfaceWrappers;
     if(cache.has(type)) return cache.get(type);
     const Wrapped=React.forwardRef(function ItachiScopedSurface(props,ref){
       const scope=React.useContext(Scope);
       const inHeader=React.useContext(HeaderScope);
+      const inUnread=React.useContext(RowScope);
       const next={...props};
       if(ref!=null) next.ref=ref;
       if(running&&scope==='channel'&&!inHeader&&flags.blueDot&&unreadDotStyle(props)) {
         next.style=[props.style,dotStyle(props)];dotHits++;
-      } else if(running&&inHeader&&(flags.green||flags.round)&&neutral(flat(props.style).backgroundColor)) {
+      } else if(running&&inHeader==='chat'&&flags.chatGreen&&chatSurface(type,props)) {
+        next.style=[props.style,{backgroundColor:greenColor}];chatGreenHits++;
+      } else if(running&&scope==='channel'&&!inHeader&&flags.rowGlow&&!listLike(type)&&!unreadDotStyle(props)&&
+        (rowMarker(props)||(inUnread&&(props.onPress||props.onLongPress)&&flat(props.style).flexDirection==='row'))){
+        next.style=[props.style,rowGlowStyle()];rowGlowHits++;
+      } else if(running&&inHeader&&inHeader!=='chat'&&(flags.green||flags.round)&&neutral(flat(props.style).backgroundColor)) {
         const st=flat(props.style),delta={};
         if(flags.green){delta.backgroundColor=greenColor;greenHits++;}
         // Round only a large header surface or a positively identified header root;
@@ -281,7 +327,9 @@
         if(viewLike(ret)&&(headerID(p)||headerShape(p)))return {...ret,type:headerFor(type,true)};
         if(headerName(type)||headerID(p))return {...ret,type:headerFor(type)};
       }
-      if((flags.ink||flags.shadow||flags.green)&&isText(type))return {...ret,type:typographyFor(type)};
+      if(flags.chatGreen&&!nameOf(type)&&chatPart(type,p))return {...ret,type:chatFor(type,viewLike(ret))};
+      if(flags.rowGlow&&namedRow(type)&&explicitUnread(p))return {...ret,type:rowFor(type)};
+      if((flags.ink||flags.shadow||flags.green||flags.chatGreen)&&(isText(type)||(flags.chatGreen&&type===RN.TextInput)))return {...ret,type:typographyFor(type)};
       const name=nameOf(type);
       if(name) {
         found.add(name);
@@ -292,7 +340,7 @@
       if(isSurface(type)) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
-        if((flags.blueDot&&!isList&&unreadDotStyle(p))||((flags.green||flags.round)&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+        if((flags.blueDot&&!isList&&unreadDotStyle(p))||(flags.rowGlow&&!isList&&(rowMarker(p)||((p.onPress||p.onLongPress)&&flat(p.style).flexDirection==='row')))||(flags.chatGreen&&chatSurface(type,p))||((flags.green||flags.round)&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
           return {...ret,type:surfaceFor(type)};
       }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
@@ -321,12 +369,12 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.3 — header surface test'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.4 — icy unread rows and chat chrome'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
-      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
-      line('Blue unread markers styled: '+dotHits),
+      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round server header corners (experimental)'],['blueDot','Icy-blue unread channel dot'],['rowGlow','Faint blue unread channel highlight (experimental)'],['chatGreen','Evergreen chat header and composer (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
+      line('Blue unread markers styled: '+dotHits+' • Unread row highlights: '+rowGlowHits+' • Chat green surfaces: '+chatGreenHits),
       line('Last nonempty visual test (may be an earlier session): '+JSON.stringify(config.lastVisualTest||{})),
       line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),
       line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded header surfaces: '+roundHits+' • Structural header matches: '+structuralHeaderHits),

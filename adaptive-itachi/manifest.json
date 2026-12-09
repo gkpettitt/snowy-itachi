@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "v1.3: targeted server header color and rounding, with v1.2 unread markers and wallpaper layout preserved.",
+  "description": "v1.4: additional unread marker inset, optional unread channel highlight and evergreen chat chrome; preserves v1.3 server header.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "df05cb52852275ec17cce0fe0a7cfcbf4fee02ca605d086b7d4a9f8e8b11ad7f"
+  "hash": "3cf964425b1040d324459f74b3f0f1597be08b4bb47084dc2e5dd25d58ac6c8c"
 }

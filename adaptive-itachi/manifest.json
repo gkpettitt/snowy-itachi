@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Experimental v0.7: fitted scroll artwork, rounded channel panel, evergreen server header and light-mode channel text shadow.",
+  "description": "Experimental v0.5: softer light channel wallpaper and fitted Christmas scroll rail; adaptive appearance.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "d3ae38782c8d4bd703d4c095239b27fd9dc4252bcb18a2bd5a421f2481fd4cab"
+  "hash": "723322c6174921c01ba72fdf7e14e4e2a509431e7aa5f7ff18d3d146040af287"
 }

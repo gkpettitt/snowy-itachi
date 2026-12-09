@@ -1,0 +1,270 @@
+{
+  "name": "Snowy Uchiha Christmas • Sidebar Edition",
+  "description": "Snow-white and ice-blue surfaces, cranberry accents, and a winter Itachi wallpaper. Separate coordinated server rail and channel drawer colors.",
+  "authors": [
+    {
+      "name": "Custom winter theme"
+    }
+  ],
+  "semanticColors": {
+    "BACKGROUND_PRIMARY": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_MOBILE_PRIMARY": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "BG_BASE_PRIMARY": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_BASE_LOWEST": [
+      "#BCCFDF",
+      "#BCCFDF",
+      "#BCCFDF"
+    ],
+    "CHAT_BACKGROUND": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_FLOATING": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "CARD_PRIMARY_BG": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_SECONDARY": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_MOBILE_SECONDARY": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_SECONDARY_ALT": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "BG_BASE_SECONDARY": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_BASE_LOWER": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_NESTED_FLOATING": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "CHANNELTEXTAREA_BACKGROUND": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "INPUT_BACKGROUND": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "REDESIGN_CHAT_INPUT_BACKGROUND": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "KEYBOARD": [
+      "#E6EFF5",
+      "#E6EFF5",
+      "#E6EFF5"
+    ],
+    "BACKGROUND_TERTIARY": [
+      "#BCCFDF",
+      "#BCCFDF",
+      "#BCCFDF"
+    ],
+    "BG_BASE_TERTIARY": [
+      "#BCCFDF",
+      "#BCCFDF",
+      "#BCCFDF"
+    ],
+    "BACKGROUND_BASE_LOW": [
+      "#FFF9F0",
+      "#FFF9F0",
+      "#FFF9F0"
+    ],
+    "BACKGROUND_MODIFIER_ACCENT": [
+      "#D4E2EC",
+      "#D4E2EC",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MODIFIER_HOVER": [
+      "#D4E2EC",
+      "#D4E2EC",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MODIFIER_SELECTED": [
+      "#D4E2EC",
+      "#D4E2EC",
+      "#D4E2EC"
+    ],
+    "BACKGROUND_MODIFIER_ACTIVE": [
+      "#D4E2EC",
+      "#D4E2EC",
+      "#D4E2EC"
+    ],
+    "CARD_SECONDARY_BG": [
+      "#D4E2EC",
+      "#D4E2EC",
+      "#D4E2EC"
+    ],
+    "REDESIGN_BUTTON_SECONDARY_BACKGROUND": [
+      "#D4E2EC",
+      "#D4E2EC",
+      "#D4E2EC"
+    ],
+    "TEXT_NORMAL": [
+      "#302931",
+      "#302931",
+      "#302931"
+    ],
+    "TEXT_DEFAULT": [
+      "#302931",
+      "#302931",
+      "#302931"
+    ],
+    "TEXT_PRIMARY": [
+      "#302931",
+      "#302931",
+      "#302931"
+    ],
+    "HEADER_PRIMARY": [
+      "#302931",
+      "#302931",
+      "#302931"
+    ],
+    "INTERACTIVE_ACTIVE": [
+      "#302931",
+      "#302931",
+      "#302931"
+    ],
+    "REDESIGN_CHANNEL_NAME_TEXT": [
+      "#211C24",
+      "#211C24",
+      "#211C24"
+    ],
+    "TEXT_MUTED": [
+      "#605662",
+      "#605662",
+      "#605662"
+    ],
+    "TEXT_SECONDARY": [
+      "#605662",
+      "#605662",
+      "#605662"
+    ],
+    "HEADER_SECONDARY": [
+      "#605662",
+      "#605662",
+      "#605662"
+    ],
+    "INTERACTIVE_NORMAL": [
+      "#605662",
+      "#605662",
+      "#605662"
+    ],
+    "INTERACTIVE_MUTED": [
+      "#605662",
+      "#605662",
+      "#605662"
+    ],
+    "CHANNELS_DEFAULT": [
+      "#211C24",
+      "#211C24",
+      "#211C24"
+    ],
+    "CHANNEL_ICON": [
+      "#443943",
+      "#443943",
+      "#443943"
+    ],
+    "REDESIGN_CHANNEL_CATEGORY_NAME_TEXT": [
+      "#392E38",
+      "#392E38",
+      "#392E38"
+    ],
+    "TEXT_LINK": [
+      "#9B303E",
+      "#9B303E",
+      "#9B303E"
+    ],
+    "BACKGROUND_ACCENT": [
+      "#9B303E",
+      "#9B303E",
+      "#9B303E"
+    ],
+    "INTERACTIVE_HOVER": [
+      "#9B303E",
+      "#9B303E",
+      "#9B303E"
+    ],
+    "REDESIGN_BUTTON_PRIMARY_PRESSED_BACKGROUND": [
+      "#9B303E",
+      "#9B303E",
+      "#9B303E"
+    ],
+    "TEXT_WARNING": [
+      "#A17B42",
+      "#A17B42",
+      "#A17B42"
+    ],
+    "REDESIGN_CHANNEL_NAME_MUTED_TEXT": [
+      "#443943",
+      "#443943",
+      "#443943"
+    ]
+  },
+  "rawColors": {
+    "BRAND_260": "#E8C0C4",
+    "BRAND_300": "#C8727C",
+    "BRAND_360": "#B44B5A",
+    "BRAND_400": "#9B303E",
+    "BRAND_500": "#9B303E",
+    "BRAND_560": "#822634",
+    "BRAND_600": "#71212D",
+    "PRIMARY_100": "#302931",
+    "PRIMARY_200": "#302931",
+    "PRIMARY_300": "#605662",
+    "PRIMARY_360": "#605662",
+    "PRIMARY_400": "#817681",
+    "PRIMARY_500": "#6D6570",
+    "PRIMARY_600": "#D4E2EC",
+    "PRIMARY_630": "#D4E2EC",
+    "PRIMARY_660": "#E6EFF5",
+    "PRIMARY_700": "#E6EFF5",
+    "PRIMARY_730": "#BCCFDF",
+    "PRIMARY_800": "#BCCFDF",
+    "WHITE_500": "#FFFFFF"
+  },
+  "spec": 2,
+  "background": {
+    "blur": 0,
+    "url": "https://raw.githubusercontent.com/gkpettitt/snowy-itachi/main/santa-itachi-chat.png",
+    "alpha": 0.43,
+    "color": "#FFF9F0"
+  }
+}

@@ -13,12 +13,13 @@
   let mode = 'dark';
   const listeners = new Set();
   const config=vendetta.plugin?.storage || {};
-  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true};
+  const flags={ink:config.ink===true,shadow:config.shadow===true,green:config.green===true,round:config.round===true,blueDot:config.blueDot===true};
   const HeaderScope=React.createContext(false);
   const headers=new Set(['GuildHeader','GuildChannelListHeader','ChannelListHeader','GuildHeaderContainer','GuildHeaderContent','GuildHeaderWithBanner','ServerHeader','ServerHeaderContent','GuildChannelListHeaderContent']);
   const textNames=new Set(['Text','NativeText','ThemedText','LegacyText','DiscordText','RedesignText','BaseText','TextPrimitive','ChannelName','ChannelNameText','ChannelListItemText']);
   const candidates=new Set();
   let textHits=0,headerHits=0,greenHits=0,roundHits=0;
+  let dotHits=0;
   const textCache=new Map(),headerCache=new Map();
   function namesOf(t){const names=[];for(let i=0;t&&i<5;i++,t=t.type||t.render){if(typeof t==='string'){names.push(t);break;}for(const n of [t.displayName,t.name])if(typeof n==='string'&&n)names.push(n);}return names;}
   function sample(type,props){for(const n of namesOf(type))if(/channel.*(list|row|name|header)|guild.*header|server.*header|DCD.*(channel|guild)/i.test(n)&&candidates.size<30)candidates.add(n+' ['+Object.keys(props||{}).filter(k=>/color|style|radius|header|text/i.test(k)).slice(0,7).join(',')+']');}
@@ -132,6 +133,27 @@
       (s.minHeight==='100%');
     return structural&&neutral(s.backgroundColor);
   }
+  // Only match a small, rounded, neutral marker at the leading edge.
+  // Never change its size, placement, unread state or selected-row bar.
+  function unreadDotStyle(props) {
+    const s=flat(props?.style);
+    const w=s.width,h=s.height;
+    if(typeof w!=='number'||typeof h!=='number'||w<2||w>12||h<4||h>12) return false;
+    if(!neutral(s.backgroundColor)||props.children!=null||props.onPress||props.onTouchStart) return false;
+    const id=String(props.testID||props.nativeID||'');
+    if(/mention|selected|active|badge|status/i.test(id)) return false;
+    const named=/unread.*(dot|indicator|pill)|(?:dot|indicator|pill).*unread/i.test(id);
+    const radius=Math.max(...['borderRadius','borderTopRightRadius','borderBottomRightRadius','borderTopEndRadius','borderBottomEndRadius'].map(k=>Number(s[k])||0));
+    const edge=s.left??s.start??s.marginLeft??s.marginStart;
+    return named || (radius>=2 && typeof edge==='number' && edge>=-12 && edge<=2 && (s.position==='absolute'||edge<0));
+  }
+  function dotStyle() {
+    const blue=mode==='light'?'#167DE9':'#5CCBFF';
+    const delta={backgroundColor:blue,shadowColor:'#38AFFF',shadowOffset:{width:0,height:0},shadowOpacity:0.95,shadowRadius:4};
+    // Android's Fabric renderer supports a true colored box shadow.
+    if(typeof globalThis.nativeFabricUIManager!=='undefined') delta.boxShadow='0px 0px 5px 1px rgba(54,169,255,0.85)';
+    return delta;
+  }
   function surfaceFor(type) {
     const cache=typeof type==='string'?primitiveWrappers:surfaceWrappers;
     if(cache.has(type)) return cache.get(type);
@@ -140,7 +162,9 @@
       const inHeader=React.useContext(HeaderScope);
       const next={...props};
       if(ref!=null) next.ref=ref;
-      if(running&&inHeader&&flags.green&&neutral(flat(props.style).backgroundColor)) {
+      if(running&&scope==='channel'&&!inHeader&&flags.blueDot&&unreadDotStyle(props)) {
+        next.style=[props.style,dotStyle()];dotHits++;
+      } else if(running&&inHeader&&flags.green&&neutral(flat(props.style).backgroundColor)) {
         next.style=[props.style,{backgroundColor:'#194537'}];greenHits++;
       } else if(running&&scope) {
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
@@ -200,7 +224,7 @@
       if(isSurface(type)) {
         const p=ret.props||{};
         const isList=listLike(type)||type===RN.ScrollView||type===RN.FlatList||type===RN.SectionList;
-        if((flags.green&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
+        if((flags.blueDot&&!isList&&unreadDotStyle(p))||(flags.green&&neutral(flat(p.style).backgroundColor))||neutralStyle(p.style,isList)||(isList&&neutralStyle(p.contentContainerStyle,true)))
           return {...ret,type:surfaceFor(type)};
       }
     }catch(e){logger.warn('Drawer hook skipped: '+String(e));}
@@ -226,11 +250,12 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • v1.0 — Stage A + independent options'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • v1.1 — icy unread dot'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
       line('Cleared drawer surfaces: '+surfaceHits),
       line('Turn on ONE option, then restart Discord. Turning it off and restarting restores Stage A for that option.'),
-      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round channel wallpaper corners (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
+      ...[['ink','Darker channel text (experimental)'],['shadow','Light channel text halo (experimental)'],['green','Evergreen server header (experimental)'],['round','Round channel wallpaper corners (experimental)'],['blueDot','Icy-blue unread channel dot (experimental)']].map(([key,title])=>React.createElement(View,{key,style:{flexDirection:'row',alignItems:'center',marginBottom:16}},React.createElement(Text,{style:{color:fg,flex:1}},title),React.createElement(RN.Switch,{value:config[key]===true,onValueChange:v=>{config[key]=v;setTick(tick+1);}}))),
+      line('Blue unread markers styled: '+dotHits),
       line('Active since restart: '+Object.keys(flags).filter(k=>flags[k]).join(', ')),
       line('Text styled: '+textHits+' • Header matches: '+headerHits+' • Green surfaces: '+greenHits+' • Rounded wallpaper: '+roundHits),
       line('Discovered component names and style keys (no channel names or message data): '+([...candidates].join(' | ')||'none yet')),

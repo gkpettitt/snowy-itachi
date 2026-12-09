@@ -1,11 +1,11 @@
 {
   "name": "Adaptive Itachi",
-  "description": "Stage A baseline with independent opt-in typography, evergreen and wallpaper corner experiments.",
+  "description": "v1.1: keeps Stage A and independent options; opt-in icy blue unread channel markers.",
   "authors": [
     {
       "name": "Custom winter theme"
     }
   ],
   "main": "index.js",
-  "hash": "98455d102eb587faa3f071ef7ca8624424248c3df15f86af4f3de8f5fad189b3"
+  "hash": "64e93e0ba7a61b03943232016a80e8061dcbe3482e0609c4b75afe736b4aa4dc"
 }

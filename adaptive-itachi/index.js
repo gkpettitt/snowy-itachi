@@ -15,7 +15,6 @@
   const Scope = React.createContext(null);
   const surfaceWrappers = new WeakMap();
   const primitiveWrappers = new Map();
-  let textWrapper, textHits=0;
   const surfaceTypes = new Set([View, RN.Animated?.View, RN.ScrollView, RN.FlatList, RN.SectionList, 'RCTView', 'View'].filter(Boolean));
   const listNames = new Set(['FlashList','RecyclerListView','VirtualizedList','FlatList','SectionList','ScrollView']);
   let surfaceHits=0, skipIntercept=0;
@@ -134,7 +133,7 @@
       const info=stats[kind];
       const uri=rail?RAIL_WALLPAPER:WALLPAPER;
       return element(Scope.Provider,{value:kind},
-        element(View,{style:{flex:1,minHeight:0,backgroundColor:rail?pal.rail:pal.base,overflow:'hidden',...(rail?{}:{borderTopLeftRadius:14,borderTopRightRadius:14})},
+        element(View,{style:{flex:1,minHeight:0,backgroundColor:rail?pal.rail:pal.base,overflow:'hidden'},
           onLayout:e=>{const l=e.nativeEvent.layout;info.layout=Math.round(l.width)+' x '+Math.round(l.height);}},
           element(View,{key:'itachi-wallpaper',pointerEvents:'none',style:fill},
             element(Image,{source:{uri},resizeMode:rail?'stretch':'cover',style:rail?{position:'absolute',top:0,left:0,width:'100%',height:'100%'}:fill,
@@ -143,19 +142,6 @@
           original));
     });
     wrappers.set(type,Wrapped); return Wrapped;
-  }
-  function scopedText() {
-    if(textWrapper) return textWrapper;
-    textWrapper=React.forwardRef(function ItachiChannelText(props,ref){
-      const scope=React.useContext(Scope);
-      const next={...props}; if(ref!=null) next.ref=ref;
-      if(running&&scope==='channel'&&mode==='light') {
-        next.style=[props.style,{textShadowColor:'rgba(255,249,240,0.95)',textShadowOffset:{width:0,height:0},textShadowRadius:2.2}];
-        textHits++;
-      }
-      return element(Text,next);
-    });
-    return textWrapper;
   }
   function intercept(args,ret) {
     if(!running||skipIntercept||!ret||!ret.type) return;
@@ -166,7 +152,6 @@
         found.add(name);
         return {...ret,type:wrapperFor(type,name)};
       }
-      if(type===Text && typeof Text!=='string') return {...ret,type:scopedText()};
       // Only intercept explicit opaque structural styles; the context check
       // leaves all non-drawer appearances unchanged.
       if(isSurface(type)) {
@@ -198,9 +183,9 @@
     const fg=mode==='light'?'#302931':'#F7EDE8';
     const line=(s)=>React.createElement(Text,{style:{color:fg,fontSize:15,marginBottom:12}},s);
     return React.createElement(ScrollView,{contentContainerStyle:{padding:16,backgroundColor:palette().base}},
-      line('Adaptive Itachi • experimental v0.8c'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
+      line('Adaptive Itachi • experimental v0.8a'),line(status),line('Drawer matches: '+([...found].join(', ')||'none yet')),
       line('Channel wallpaper renders: '+panelHits+' • Server rail renders: '+railHits),
-      line('Cleared drawer surfaces: '+surfaceHits+' • Shadowed text renders: '+textHits),
+      line('Cleared drawer surfaces: '+surfaceHits),
       ...['channel','rail'].map(k=>line(k+' layout: '+stats[k].layout+' • loads: '+stats[k].loads+' • errors: '+stats[k].errors+' • nested: '+stats[k].nested)),
       line('Open the channel drawer before refreshing. A loaded image may still be covered by a native surface.'),
       React.createElement(RN.Button,{title:'Refresh status',onPress:()=>{sync();setTick(tick+1);}}),
